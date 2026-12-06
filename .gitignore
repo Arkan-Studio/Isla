@@ -1,0 +1,8 @@
+bin/
+obj/
+# Ejecutables publicados
+IslaApp/
+# Copias antiguas hechas a mano (antes de usar git)
+Respaldo-*/
+# Captura suelta
+/Isla/-nologo
