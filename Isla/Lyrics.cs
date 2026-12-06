@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -55,14 +56,23 @@ public static class LyricsService
         string mainArtist = MainArtist(artist);
         string cleanTitle = CleanTitle(title);
         JsonElement? best = null;
+        bool failed = false; // alguna consulta falló: "sin resultados" no significa que no exista
 
         try
         {
             // 1) Coincidencia exacta (necesita álbum y duración)
             if (!string.IsNullOrWhiteSpace(album) && durationSec > 0)
             {
-                var exact = await GetJsonAsync($"api/get?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}&album_name={E(album)}&duration={(int)Math.Round(durationSec)}");
-                if (exact is { ValueKind: JsonValueKind.Object } ex && HasLyrics(ex)) best = ex;
+                try
+                {
+                    var exact = await GetJsonAsync($"api/get?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}&album_name={E(album)}&duration={(int)Math.Round(durationSec)}");
+                    if (exact is { ValueKind: JsonValueKind.Object } ex && HasLyrics(ex)) best = ex;
+                }
+                catch (HttpRequestException error) when (error.StatusCode != null) // el servidor respondió con error: se prueba la búsqueda
+                {
+                    failed = true;
+                    Log.Error("Letra: coincidencia exacta", error);
+                }
             }
 
             // 2) Búsqueda por título y artista. También si la exacta no trae los tiempos por palabra:
@@ -74,17 +84,29 @@ public static class LyricsService
                     var found = await GetJsonAsync($"api/search?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}");
                     best = PickWords(found, durationSec) ?? best ?? Pick(found, durationSec);
                 }
-                catch when (best != null) { } // ya hay letra: se usa esa
+                catch (Exception error) when (best != null || error is HttpRequestException { StatusCode: not null })
+                {
+                    failed = true; // si ya hay letra se usa esa; si no, se prueba la búsqueda libre
+                    Log.Error("Letra: búsqueda por título y artista", error);
+                }
             }
 
             // 3) Búsqueda libre (útil para títulos de YouTube tipo "Artista - Canción")
             if (best == null)
                 best = Pick(await GetJsonAsync($"api/search?q={E((cleanTitle + " " + mainArtist).Trim())}"), durationSec);
         }
-        catch
+        catch (Exception error)
         {
-            // Sin conexión: sirve la guardada aunque sea antigua; no se guarda en caché para reintentar luego
+            // Sin conexión o servidor caído: sirve la guardada aunque sea antigua; no se guarda en caché para reintentar luego
+            Log.Error("Letra: consulta a LRCLIB", error);
             return DiskRead(key, allowOld: true, out var old) ? old : null;
+        }
+
+        if (best == null)
+        {
+            // Una letra que ya se tenía nunca se cambia por "no encontrada"
+            if (DiskRead(key, allowOld: true, out var previous) && previous != null) return previous;
+            if (failed) return null; // no se guarda: se vuelve a intentar la próxima vez
         }
 
         LyricsResult? result = best is JsonElement b ? Parse(b) : null;
@@ -173,7 +195,7 @@ public static class LyricsService
             result = new LyricsResult { Lines = lines, Synced = s.Synced, Instrumental = s.Instrumental };
             return true;
         }
-        catch { return false; }
+        catch (Exception error) { Log.Error("Letra: leer la guardada", error); return false; }
     }
 
     private static void DiskWrite(string key, LyricsResult? r)
@@ -191,7 +213,7 @@ public static class LyricsService
             }
             File.WriteAllText(FileFor(key), JsonSerializer.Serialize(s));
         }
-        catch { }
+        catch (Exception error) { Log.Error("Letra: guardar", error); }
     }
 
     /// <summary>Cuántas letras hay guardadas y cuánto ocupan.</summary>
@@ -215,7 +237,10 @@ public static class LyricsService
     private static async Task<JsonElement?> GetJsonAsync(string url)
     {
         using var resp = await Http.GetAsync(url);
-        if (!resp.IsSuccessStatusCode) return null;
+        // 404 (no existe) y 400 (datos que no admite) son una respuesta: no hay letra.
+        // Cualquier otro error (429, 500…) es un fallo del servicio y se lanza.
+        if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return null;
+        resp.EnsureSuccessStatusCode();
         await using var stream = await resp.Content.ReadAsStreamAsync();
         using var doc = await JsonDocument.ParseAsync(stream);
         return doc.RootElement.Clone();
