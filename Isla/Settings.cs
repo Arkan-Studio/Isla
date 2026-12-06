@@ -49,7 +49,7 @@ public sealed class Settings
             if (File.Exists(FilePath))
                 return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
         }
-        catch { }
+        catch (Exception error) { Log.Error("Ajustes: leer", error); }
         return new Settings();
     }
 
@@ -61,7 +61,7 @@ public sealed class Settings
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch { }
+        catch (Exception error) { Log.Error("Ajustes: guardar", error); }
         Changed?.Invoke();
     }
 
@@ -87,7 +87,7 @@ public static class TrackOffsets
             if (File.Exists(FilePath))
                 return JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(FilePath)) ?? new();
         }
-        catch { }
+        catch (Exception error) { Log.Error("Desfases: leer", error); }
         return new();
     }
 
@@ -101,6 +101,6 @@ public static class TrackOffsets
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(Values));
         }
-        catch { }
+        catch (Exception error) { Log.Error("Desfases: guardar", error); }
     }
 }

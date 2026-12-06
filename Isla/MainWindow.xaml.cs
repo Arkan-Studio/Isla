@@ -348,8 +348,9 @@ public partial class MainWindow : Window
             _manager.SessionsChanged += (_, _) => Dispatcher.InvokeAsync(WatchAllSessions);
             WatchAllSessions();
         }
-        catch
+        catch (Exception error)
         {
+            Log.Error("Medios: conectar con Windows", error);
             UpdateVisibility();
         }
     }
@@ -513,9 +514,10 @@ public partial class MainWindow : Window
             if (changed && _lyricsOpen) _ = LoadLyricsAsync();
             else if (changed && !firstTrack && _hasMedia && _shown) Peek();
         }
-        catch
+        catch (Exception error)
         {
-            // La app de origen puede cerrarse en medio de la lectura; se ignora
+            // La app de origen puede cerrarse en medio de la lectura; solo se apunta
+            Log.Error("Medios: leer la canción", error);
         }
     }
 

@@ -44,7 +44,7 @@ internal static class Installer
             key.SetValue("EstimatedSize", (int)kb, RegistryValueKind.DWord);
             if (key.GetValue("InstallDate") == null) key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
         }
-        catch { }
+        catch (Exception error) { Log.Error("Registrar en Aplicaciones", error); }
     }
 
     /// <summary>Desinstala: quita el inicio automático, el acceso directo, los datos y la carpeta.</summary>
