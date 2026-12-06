@@ -39,6 +39,7 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
 
     public event Action<float, bool>? VolumeChanged;   // (volumen 0..1, silenciado)
     public event Action? DefaultDeviceChanged;         // hay que llamar a Restart() desde la UI
+    public event Action? CaptureFailed;                // la captura se cortó o no arrancó: reintentar
 
     public AudioEngine()
     {
@@ -61,11 +62,14 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
             _device.AudioEndpointVolume.OnVolumeNotification += OnVolumeNotification;
             _capture = new WasapiLoopbackCapture(_device);
             _capture.DataAvailable += OnData;
+            _capture.RecordingStopped += OnRecordingStopped;
             _capture.StartRecording();
         }
-        catch
+        catch (Exception error)
         {
-            // Sin dispositivo de salida: las ondas quedan quietas
+            // Sin dispositivo de salida las ondas quedan quietas; si hay uno, se vuelve a intentar
+            Log.Error("Audio: iniciar la captura", error);
+            if (_device != null) CaptureFailed?.Invoke();
         }
         VolumeChanged?.Invoke(Volume, Muted);
     }
@@ -75,6 +79,7 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
         if (_capture != null)
         {
             _capture.DataAvailable -= OnData;
+            _capture.RecordingStopped -= OnRecordingStopped; // parada pedida: no es un fallo
             try { _capture.StopRecording(); } catch { }
             _capture.Dispose();
             _capture = null;
@@ -86,6 +91,13 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
             _device = null;
         }
         Array.Clear(Levels);
+    }
+
+    private void OnRecordingStopped(object? sender, StoppedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, _capture)) return; // aviso de una captura ya reemplazada
+        if (e.Exception != null) Log.Error("Audio: la captura se cortó", e.Exception);
+        CaptureFailed?.Invoke();
     }
 
     // ───────── Volumen ─────────

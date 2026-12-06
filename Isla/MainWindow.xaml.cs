@@ -53,6 +53,9 @@ public partial class MainWindow : Window
     // Audio
     private readonly AudioEngine _audio = new();
     private readonly float[] _shownLevels = new float[4];
+    private readonly DispatcherTimer _audioRetryTimer = new();
+    private int _audioRetrySeconds = 2;
+    private long _lastAudioFailure;
     private float _volume;
     private bool _muted, _volumeReady, _volDragging;
 
@@ -156,6 +159,8 @@ public partial class MainWindow : Window
 
         _audio.VolumeChanged += (v, m) => Dispatcher.BeginInvoke(() => OnVolume(v, m));
         _audio.DefaultDeviceChanged += () => Dispatcher.BeginInvoke(() => _audio.Restart());
+        _audio.CaptureFailed += () => Dispatcher.BeginInvoke(RetryAudioSoon);
+        _audioRetryTimer.Tick += (_, _) => { _audioRetryTimer.Stop(); _audio.Restart(); };
 
         SourceInitialized += OnSourceInitialized;
         Settings.Changed += () => { ApplySettings(); PreviewChange(); };
@@ -175,6 +180,7 @@ public partial class MainWindow : Window
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             _settingsWindow?.Close();
+            _audioRetryTimer.Stop();
             _audio.Dispose();
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         };
@@ -194,6 +200,18 @@ public partial class MainWindow : Window
         _renderHooked = need;
         if (need) CompositionTarget.Rendering += OnRendering;
         else CompositionTarget.Rendering -= OnRendering;
+    }
+
+    /// <summary>Reinicia la captura de audio, esperando cada vez más (hasta 1 minuto) si sigue fallando.</summary>
+    private void RetryAudioSoon()
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastAudioFailure > 120000) _audioRetrySeconds = 2; // llevaba tiempo bien
+        _lastAudioFailure = now;
+        if (_audioRetryTimer.IsEnabled) return;
+        _audioRetryTimer.Interval = TimeSpan.FromSeconds(_audioRetrySeconds);
+        _audioRetrySeconds = Math.Min(60, _audioRetrySeconds * 2);
+        _audioRetryTimer.Start();
     }
 
     private bool BarsAtRest()
