@@ -39,11 +39,15 @@ public partial class MainWindow
 
     private async void Prev_Click(object sender, RoutedEventArgs e)
     {
+        _wentBackAt = Environment.TickCount64;
+        Nudge(PrevBtn, -7);
         if (_session != null) await TryAsync(_session.TrySkipPreviousAsync());
     }
 
     private async void Next_Click(object sender, RoutedEventArgs e)
     {
+        _wentBackAt = -10000;
+        Nudge(NextBtn, 7);
         if (_session != null) await TryAsync(_session.TrySkipNextAsync());
     }
 
@@ -399,7 +403,7 @@ public partial class MainWindow
 
     private void SourceText_MouseEnter(object sender, MouseEventArgs e) => SourceText.Foreground = Brushes.White;
     private void SourceText_MouseLeave(object sender, MouseEventArgs e) => SourceText.Foreground = SourceDim;
-    private static readonly Brush SourceDim = Frozen(new SolidColorBrush(Color.FromArgb(0x73, 255, 255, 255)));
+    private static readonly Brush SourceDim = Frozen(new SolidColorBrush(Color.FromArgb(0x8C, 255, 255, 255)));
 
     // ───────────────────────── Volumen ─────────────────────────
 
@@ -409,19 +413,46 @@ public partial class MainWindow
         _volume = v;
         _muted = muted;
         UpdateVolumeUi();
-        if (changed && _volumeReady && _shown && !_expanded) ShowVolumeMini();
+        UpdateWindowsFlyout(); // Windows crea su medidor la primera vez que cambia el volumen
+        bool first = !_volumeSeen; // la lectura al arrancar no es un cambio
+        _volumeSeen = true;
+        if (changed && !first && _volumeReady) ShowVolumeMini();
+    }
+
+    private bool _volumeSeen;
+
+    private void UpdateWindowsFlyout()
+    {
+        // En pantalla completa la isla se oculta: ahí vuelve el medidor de Windows
+        if (S.HideWindowsVolume && !_fullscreen) WindowsVolumeFlyout.Hide();
+        else WindowsVolumeFlyout.Restore();
     }
 
     private void UpdateVolumeUi()
     {
         double level = _muted ? 0 : _volume;
         string glyph = _muted || _volume <= 0.001 ? "" : _volume < 0.34 ? "" : _volume < 0.67 ? "" : "";
-        VolumeMiniGlyph.Text = glyph;
+        VolumeGlyph.Text = glyph;
+        VolumeValue.Text = _muted ? "Silencio" : Math.Round(_volume * 100).ToString("0");
+        FillVolumePill(level);
         MuteX.Visibility = _muted || _volume <= 0.001 ? Visibility.Visible : Visibility.Collapsed;
         MuteBtn.ToolTip = _muted ? "Activar sonido" : "Silenciar";
         if (VolumeTrack.ActualWidth > 0) VolumeFill.Width = Math.Max(level > 0 ? 5 : 0, VolumeTrack.ActualWidth * level);
-        VolumeMiniFill.Width = 56 * level;
     }
+
+    private void FillVolumePill(double level)
+    {
+        var move = new DoubleAnimation(level, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        VolumeEdgeOn.BeginAnimation(GradientStop.OffsetProperty, move);
+        VolumeEdgeOff.BeginAnimation(GradientStop.OffsetProperty, move);
+    }
+
+    /// <summary>El relleno blanco sigue la forma redondeada mientras la píldora cambia de ancho.</summary>
+    private void VolumeLayer_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        VolumeLayer.Clip = new RectangleGeometry(new Rect(e.NewSize), CompactR, CompactR);
 
     private void SetVolume(double v)
     {
@@ -454,7 +485,32 @@ public partial class MainWindow
     {
         _volDragging = false;
         VolumeTrack.ReleaseMouseCapture();
+        if (!VolumeTrack.IsMouseOver) SetVolumeThick(false);
     }
+
+    private void VolumeTrack_MouseEnter(object sender, MouseEventArgs e) => SetVolumeThick(true);
+
+    private void VolumeTrack_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (!_volDragging) SetVolumeThick(false);
+    }
+
+    private void VolumeTrack_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        _volDragging = false;
+        if (!VolumeTrack.IsMouseOver) SetVolumeThick(false);
+    }
+
+    /// <summary>La barra de volumen va fina y apagada; con el ratón encima engorda y se aclara.</summary>
+    private void SetVolumeThick(bool thick)
+    {
+        double h = thick ? 6 : 3;
+        VolumeBg.Height = VolumeFill.Height = h;
+        VolumeBg.CornerRadius = VolumeFill.CornerRadius = new CornerRadius(h / 2);
+        VolumeFill.Background = thick ? FillActive : VolumeIdle;
+    }
+
+    private static readonly Brush VolumeIdle = Frozen(new SolidColorBrush(Color.FromArgb(0x8C, 255, 255, 255)));
 
     private void Island_MouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -464,22 +520,48 @@ public partial class MainWindow
         e.Handled = true;
     }
 
+    /// <summary>La píldora se ensancha y se llena un momento (aunque no haya música).</summary>
     private void ShowVolumeMini()
     {
-        if (_noticeActive) return;
+        if (_fullscreen || _expanded) return; // abierta ya tiene su propia barra
+        bool entering = !_volumeMiniTimer.IsEnabled;
+        if (_noticeActive)
+        {
+            _noticeActive = false;
+            _noticeTimer.Stop();
+            Fade(NoticePanel, 0, 90, 0);
+        }
         if (_tucked) SetTucked(false);
         _lastActivity = Environment.TickCount64;
-        Fade(EqSmall, 0, 120, 0);
-        Fade(CompactText, 0, 120, 0); // la barra de volumen necesita ese sitio
-        Fade(VolumeMini, 1, 160, 0);
         _volumeMiniTimer.Stop();
         _volumeMiniTimer.Start();
+        if (!entering) return;
+
+        Fade(CompactPanel, 0, _shown ? 90 : 1, 0);
+        Fade(VolumeLayer, 1, 160, 0);
+        var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
+        Island.BeginAnimation(WidthProperty, new DoubleAnimation(VolumeW, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+        Island.BeginAnimation(HeightProperty, new DoubleAnimation(CompactH, TimeSpan.FromMilliseconds(300)));
+        UpdateVisibility();
+    }
+
+    /// <summary>Quita el volumen cuando otra vista (abierta o aviso) toma la píldora.</summary>
+    private void CancelVolumePill()
+    {
+        _volumeMiniTimer.Stop();
+        Fade(VolumeLayer, 0, 140, 0);
     }
 
     private void HideVolumeMini()
     {
-        Fade(VolumeMini, 0, 200, 0);
-        Fade(EqSmall, 1, 200, 80);
-        Fade(CompactText, 1, 200, 80);
+        CancelVolumePill();
+        if (!_expanded && !_noticeActive)
+        {
+            var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.2 };
+            Island.BeginAnimation(WidthProperty, new DoubleAnimation(CompactW, TimeSpan.FromMilliseconds(340)) { EasingFunction = ease });
+            // Sin música la isla se va: lo de dentro vuelve cuando ya no se ve
+            Fade(CompactPanel, 1, 220, _hasMedia ? 120 : 300);
+        }
+        UpdateVisibility();
     }
 }

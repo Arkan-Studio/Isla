@@ -17,14 +17,15 @@ public sealed class Settings
     public bool WavesFromArt { get; set; } = true;        // ondas del color de la carátula (si no, blancas)
 
     // Comportamiento
-    public bool OpenOnHover { get; set; } = true;         // si no, se abre con clic
+    public bool OpenOnHover { get; set; } = false;        // si no, se abre con clic
     public double CollapseDelay { get; set; } = 0.3;      // segundos antes de cerrarse al salir el ratón
-    public bool PeekOnTrackChange { get; set; } = true;   // se abre un momento al cambiar de canción
+    public bool PeekOnTrackChange { get; set; } = false;  // se abre un momento al cambiar de canción
     public double PeekSeconds { get; set; } = 3;
     public bool HideInFullscreen { get; set; } = true;
     public bool WheelVolume { get; set; } = true;         // la rueda del ratón cambia el volumen
     public double WheelStep { get; set; } = 2;            // % por paso de rueda
-    public string TuckMode { get; set; } = "Maximized";  // Never / Maximized / Always: esconder al ras del borde
+    public bool HideWindowsVolume { get; set; } = true;   // la isla reemplaza al medidor de Windows
+    public string TuckMode { get; set; } = "Never";      // Never / Maximized / Always: esconder al ras del borde
 
     // Actividades
     public bool BatteryNotices { get; set; } = true;      // avisos al conectar el cargador y con batería baja

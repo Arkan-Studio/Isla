@@ -39,7 +39,7 @@ public partial class MainWindow
 
         // Tamaño y posición
         IslandZoom.ScaleX = IslandZoom.ScaleY = s.Scale;
-        Height = 230 * s.Scale;
+        Height = 266 * s.Scale;
         if (!_shrinkTimer.IsEnabled) Width = (_lyricsOpen ? WindowLyricsW : WindowW) * s.Scale;
         Island.HorizontalAlignment = s.Position switch
         {
@@ -88,7 +88,8 @@ public partial class MainWindow
 
     private Color WaveColor() => S.WavesFromArt ? _artAccent : Color.FromRgb(240, 240, 240);
 
-    /// <summary>Al tocar un ajuste, la isla se abre un momento para ver el resultado.</summary>
+    /// <summary>Al tocar un ajuste, la isla se abre un momento para ver el resultado.
+    /// (El medidor de Windows se actualiza solo en el siguiente latido.)</summary>
     private void PreviewChange()
     {
         if (!_shown || !_hasMedia || _mouseOver || _lyricsOpen) return;
@@ -96,6 +97,32 @@ public partial class MainWindow
         SetExpanded(true);
         _peekTimer.Stop();
         _peekTimer.Start();
+    }
+
+    /// <summary>
+    /// Botón "Mostrar la píldora": la recupera si quedó escondida al borde, tapada, fuera de sitio
+    /// o sin enterarse de la música. Sin música, se muestra un momento para ver que está ahí.
+    /// </summary>
+    internal void ShowIsland()
+    {
+        _fullscreen = false;
+        PlaceWindow();
+        BringIslandToTop();
+        SetTucked(false);
+        WatchAllSessions();
+
+        if (_hasMedia)
+        {
+            _shown = false; // se repite la animación de entrada
+            UpdateVisibility();
+            SetExpanded(true);
+            _peekTimer.Stop();
+            _peekTimer.Start();
+        }
+        else
+        {
+            ShowNotice("", -1, false, Colors.White, "Isla", "Sin música", 4);
+        }
     }
 
     internal void OpenSettings()

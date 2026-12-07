@@ -49,6 +49,7 @@ public partial class SettingsWindow : Window
         PeekSeconds.Value = S.PeekSeconds;
         HideInFullscreen.IsChecked = S.HideInFullscreen;
         WheelVolume.IsChecked = S.WheelVolume;
+        HideWindowsVolume.IsChecked = S.HideWindowsVolume;
         WheelStep.Value = S.WheelStep;
         LyricsSize.Value = S.LyricsSize;
         LyricsOffset.Value = S.LyricsOffset;
@@ -66,7 +67,7 @@ public partial class SettingsWindow : Window
     {
         foreach (var rb in new[] { SizeS, SizeM, SizeL, PosLeft, PosCenter, PosRight, WavesArt, WavesWhite, OpenHover, OpenClick, TuckNever, TuckMax, TuckAlways })
             rb.Checked += (_, _) => Commit();
-        foreach (var cb in new[] { ArtBackground, PeekOnTrackChange, HideInFullscreen, WheelVolume, BatteryNotices })
+        foreach (var cb in new[] { ArtBackground, PeekOnTrackChange, HideInFullscreen, HideWindowsVolume, WheelVolume, BatteryNotices })
         {
             cb.Checked += (_, _) => Commit();
             cb.Unchecked += (_, _) => Commit();
@@ -93,6 +94,7 @@ public partial class SettingsWindow : Window
         S.PeekSeconds = Math.Round(PeekSeconds.Value * 2) / 2;
         S.HideInFullscreen = HideInFullscreen.IsChecked == true;
         S.WheelVolume = WheelVolume.IsChecked == true;
+        S.HideWindowsVolume = HideWindowsVolume.IsChecked == true;
         S.WheelStep = Math.Round(WheelStep.Value);
         S.LyricsSize = Math.Round(LyricsSize.Value);
         S.LyricsOffset = Math.Round(LyricsOffset.Value, 1);
@@ -139,6 +141,8 @@ public partial class SettingsWindow : Window
     private void Quit_Click(object sender, RoutedEventArgs e) => Application.Current.MainWindow?.Close();
 
     private static MainWindow? Island => Application.Current.MainWindow as MainWindow;
+
+    private void ShowIsland_Click(object sender, RoutedEventArgs e) => Island?.ShowIsland();
 
     private void Timer_Click(object sender, RoutedEventArgs e)
     {

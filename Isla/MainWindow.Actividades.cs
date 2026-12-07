@@ -34,7 +34,9 @@ public partial class MainWindow
 
     private bool ShouldTuck()
     {
-        if (!_shown || _expanded || _mouseOver || _lyricsOpen || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
+        if (!_shown || _expanded || _lyricsOpen || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
+        if (_tuckedByUser) return true; // guardada con el botón: vuelve al borde tras mostrar volumen o avisos
+        if (_mouseOver || _bubbleMenuOpen) return false;
         if (Environment.TickCount64 - _lastActivity < 2500) return false;
         return S.TuckMode switch
         {
@@ -57,6 +59,7 @@ public partial class MainWindow
     private void SetTucked(bool tuck)
     {
         _tucked = tuck;
+        if (tuck) SetBubbleMenu(false);
         double y = tuck ? -70 : 0;
         IEasingFunction ease = tuck
             ? new CubicEase { EasingMode = EasingMode.EaseIn }
@@ -69,25 +72,29 @@ public partial class MainWindow
         if (!tuck) _lastActivity = Environment.TickCount64;
     }
 
-    private void RevealZone_MouseEnter(object sender, MouseEventArgs e) => SetTucked(false);
+    private bool _tuckedByUser; // se guardó con el botón: solo baja haciendo clic en el asa
+
+    private void RevealZone_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (!_tuckedByUser) SetTucked(false);
+    }
+
+    private void RevealZone_Click(object sender, MouseButtonEventArgs e)
+    {
+        _tuckedByUser = false;
+        SetTucked(false);
+        e.Handled = true;
+    }
 
     // ───────────────────────── Avisos ─────────────────────────
 
     /// <summary>
     /// La isla se alarga un momento para mostrar un aviso (aunque no haya música).
+    /// Si está desplegada y en uso, crece un poco y le hace sitio arriba sin cerrarse.
     /// glyph = icono de Segoe; battery = porcentaje para dibujar la pila (o -1).
     /// </summary>
     private void ShowNotice(string glyph, int battery, bool charging, Color color, string title, string value, double seconds)
     {
-        // Si se está usando la isla abierta, no se interrumpe: se muestra en cuanto se cierre
-        if (_expanded && (_mouseOver || _lyricsOpen))
-        {
-            _pendingNotice = () => ShowNotice(glyph, battery, charging, color, title, value, seconds);
-            _pendingNoticeAt = Environment.TickCount64;
-            return;
-        }
-        _pendingNotice = null;
-
         NoticeGlyph.Text = glyph;
         NoticeGlyph.Foreground = new SolidColorBrush(color);
         NoticeGlyph.Visibility = battery < 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -103,21 +110,52 @@ public partial class MainWindow
         NoticeValue.Foreground = new SolidColorBrush(color);
 
         if (_tucked) SetTucked(false);
-        if (_expanded) { _peekTimer.Stop(); SetExpanded(false); }
+        if (_volumeMiniTimer.IsEnabled) CancelVolumePill();
+        // Abierta sin nadie usándola (asomo por cambio de canción): se cierra y muestra el aviso
+        if (_expanded && !_mouseOver && !_lyricsOpen && !MenuOpen) { _peekTimer.Stop(); SetExpanded(false); }
         _noticeActive = true;
         _lastActivity = Environment.TickCount64;
         UpdateVisibility();
 
-        var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
-        Island.BeginAnimation(WidthProperty, new DoubleAnimation(NoticeW, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease });
-        Island.BeginAnimation(HeightProperty, new DoubleAnimation(CompactH, TimeSpan.FromMilliseconds(300)));
-        Fade(CompactPanel, 0, 90, 0);
+        PlaceNotice(_expanded);
+        if (!_expanded)
+        {
+            var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
+            Island.BeginAnimation(WidthProperty, new DoubleAnimation(NoticeW, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease });
+            Island.BeginAnimation(HeightProperty, new DoubleAnimation(CompactH, TimeSpan.FromMilliseconds(300)));
+            Fade(CompactPanel, 0, 90, 0);
+        }
+        else MakeRoomForNotice();
         Fade(NoticePanel, 1, 260, 140);
         UpdateBubble();
 
         _noticeTimer.Stop();
         _noticeTimer.Interval = TimeSpan.FromSeconds(seconds);
         _noticeTimer.Start();
+    }
+
+    /// <summary>Cerrada, el aviso ocupa toda la píldora; abierta, es una tarjeta sobre el contenido.</summary>
+    private void PlaceNotice(bool card)
+    {
+        NoticePanel.Height = card ? 32 : double.NaN;
+        NoticePanel.VerticalAlignment = card ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+        NoticePanel.Margin = card ? new Thickness(14, 10, 14, 0) : new Thickness(0);
+        NoticePanel.Padding = card ? new Thickness(12, 0, 14, 0) : new Thickness(14, 0, 18, 0);
+        NoticePanel.CornerRadius = new CornerRadius(card ? 16 : 0);
+        NoticePanel.Background = card ? NoticeCardBack : null;
+    }
+
+    private static readonly Brush NoticeCardBack = Frozen(new SolidColorBrush(Color.FromArgb(0x14, 255, 255, 255)));
+
+    /// <summary>Abierta: baja el contenido y alarga la píldora mientras haya aviso, y luego lo devuelve.</summary>
+    private void MakeRoomForNotice()
+    {
+        double room = _expanded && _noticeActive ? NoticeRoom : 0;
+        var dur = TimeSpan.FromMilliseconds(320);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        ExpandedPanel.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, room, 0, 0), dur) { EasingFunction = ease });
+        if (_expanded)
+            Island.BeginAnimation(HeightProperty, new DoubleAnimation(ExpandedH + room, dur) { EasingFunction = ease });
     }
 
     private void EndNotice()
@@ -133,6 +171,7 @@ public partial class MainWindow
             Island.BeginAnimation(WidthProperty, new DoubleAnimation(CompactW, TimeSpan.FromMilliseconds(340)) { EasingFunction = ease });
             Fade(CompactPanel, 1, 220, 160);
         }
+        else MakeRoomForNotice();
         UpdateVisibility();
     }
 
@@ -195,12 +234,12 @@ public partial class MainWindow
 
     internal bool TimerRunning => _timerEnd != null;
 
-    internal void StartTimer(TimeSpan duration)
+    internal void StartTimer(TimeSpan duration, bool announce = true)
     {
         _timerEnd = DateTime.Now + duration;
         _timerTick.Start();
         OnTimerTick();
-        ShowNotice("\uE916", -1, false, Orange, "Temporizador", FormatTimer(duration), 2.5);
+        if (announce) ShowNotice("\uE916", -1, false, Orange, "Temporizador", FormatTimer(duration), 2.5);
     }
 
     internal void AddToTimer(TimeSpan extra)
@@ -214,6 +253,7 @@ public partial class MainWindow
     {
         _timerEnd = null;
         _timerTick.Stop();
+        UpdateTools();
         UpdateBubble();
     }
 
@@ -228,7 +268,7 @@ public partial class MainWindow
             ShowNotice("\uE916", -1, false, Orange, "Tiempo cumplido", "0:00", 8);
             return;
         }
-        TimerText.Text = FormatTimer(left);
+        UpdateTools();
         UpdateBubble();
     }
 
@@ -252,7 +292,8 @@ public partial class MainWindow
     /// <summary>La burbuja se ve al lado de la isla cerrada, o sola si no hay música.</summary>
     private void UpdateBubble()
     {
-        bool visible = _timerEnd != null && !_fullscreen && !_expanded && !_noticeActive;
+        RefreshBubbleText();
+        bool visible = (_timerEnd != null || ChronoActive) && !_fullscreen && !_expanded && !_noticeActive && !_volumeMiniTimer.IsEnabled;
         double sc = S.Scale;
         double gap = 8, bw = TimerBubble.Width;
         bool beside = _shown && _hasMedia;
@@ -271,6 +312,9 @@ public partial class MainWindow
             _ => new Thickness(beside ? 2 * (CompactW / 2 + gap + bw / 2) * sc : 0, 6, 0, 0),
         };
 
+        PlaceBubbleMenu(beside);
+        if (!visible) SetBubbleMenu(false);
+
         bool isVisible = TimerBubble.Visibility == Visibility.Visible && TimerBubble.IsHitTestVisible;
         if (visible == isVisible) return;
         TimerBubble.IsHitTestVisible = visible;
@@ -288,11 +332,6 @@ public partial class MainWindow
     private void TimerBubble_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        var menu = new WF.ContextMenuStrip();
-        menu.Items.Add("+1 minuto", null, (_, _) => AddToTimer(TimeSpan.FromMinutes(1)));
-        menu.Items.Add("+5 minutos", null, (_, _) => AddToTimer(TimeSpan.FromMinutes(5)));
-        menu.Items.Add(new WF.ToolStripSeparator());
-        menu.Items.Add("Cancelar temporizador", null, (_, _) => CancelTimer());
-        menu.Show(WF.Cursor.Position);
+        SetBubbleMenu(!_bubbleMenuOpen);
     }
 }

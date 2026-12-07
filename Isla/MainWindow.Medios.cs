@@ -107,10 +107,10 @@ public partial class MainWindow
 
         // Otra app distinta: la barra empieza de cero (dentro de la misma app se mantiene entre canciones)
         _duration = TimeSpan.Zero;
+        _positionUpdated = default;
         PosText.Text = "0:00";
         EndText.Text = "-0:00";
         SetFillNow(0);
-        CompactProgress.Visibility = Visibility.Hidden; // vuelve cuando la app diga cuánto dura
         _siteName = null;
         _siteKey = "";
 
@@ -167,6 +167,12 @@ public partial class MainWindow
 
             _title = title; _artist = artist; _album = album;
 
+            string key = title + "|" + artist;
+            bool changed = key != _trackKey;
+            bool firstTrack = _trackKey == "";
+            // Con las teclas o desde la app no se sabe qué se pulsó: volver a la de antes es "anterior"
+            if (changed && !firstTrack) NoteDirection(key);
+
             FadeSwapText(TitleText, string.IsNullOrWhiteSpace(title) ? "Reproduciendo" : title);
             FadeSwapText(ArtistText, artist);
             ArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
@@ -196,13 +202,11 @@ public partial class MainWindow
 
             _hasMedia = true;
 
-            string key = title + "|" + artist;
-            bool changed = key != _trackKey;
-            bool firstTrack = _trackKey == "";
             _trackKey = key;
             _ = DetectSiteAsync(s, title);
 
             UpdateVisibility();
+            if (changed && !firstTrack) AnimateSkip(restart: false);
             if (changed) RecheckSoon();
             if (changed && _lyricsOpen) _ = LoadLyricsAsync();
             else if (changed && !firstTrack && _hasMedia && _shown) Peek();
@@ -235,8 +239,13 @@ public partial class MainWindow
 
         _playGeo ??= (Geometry)FindResource("PlayGeo");
         _pauseGeo ??= (Geometry)FindResource("PauseGeo");
-        var icon = _playing ? _pauseGeo : _playGeo;
-        if (!ReferenceEquals(PlayIcon.Data, icon)) PlayIcon.Data = icon;
+        if (_playing != _shownPlaying)
+        {
+            _shownPlaying = _playing;
+            SwapPlayIcon();
+            AnimateArtForPlayback(_playing);
+            QueueCompactPlayback();
+        }
         PrevBtn.IsEnabled = info?.Controls.IsPreviousEnabled ?? false;
         NextBtn.IsEnabled = info?.Controls.IsNextEnabled ?? false;
         PlayBtn.IsEnabled = info != null && (info.Controls.IsPlayPauseToggleEnabled || info.Controls.IsPlayEnabled || info.Controls.IsPauseEnabled);
@@ -254,6 +263,9 @@ public partial class MainWindow
         }
         else
         {
+            if (t.LastUpdatedTime > _positionUpdated && t.Position < TimeSpan.FromSeconds(2.5)
+                && _duration > TimeSpan.Zero && CurrentPosition() > TimeSpan.FromSeconds(4))
+                ConfirmRestart();
             _position = t.Position;
             _duration = t.EndTime - t.StartTime;
             _positionUpdated = t.LastUpdatedTime;
@@ -275,7 +287,6 @@ public partial class MainWindow
 
     private void UpdateProgress(bool animate = true)
     {
-        UpdateCompactProgress();
         if (_progDragging) return; // no pisar la vista previa mientras se arrastra
         if (!_expanded) return;    // cerrada no se ve: se actualiza al abrirse
 
@@ -287,14 +298,6 @@ public partial class MainWindow
         PosText.Text = Format(pos);
         EndText.Text = "-" + Format(_duration - pos);
         SyncFill(pos, animate);
-    }
-
-    /// <summary>La rayita de la píldora cerrada. Avanza tan despacio que basta moverla cada medio segundo.</summary>
-    private void UpdateCompactProgress()
-    {
-        if (_expanded || _duration <= TimeSpan.Zero) return;
-        CompactProgress.Visibility = Visibility.Visible;
-        CompactFill.Width = CompactProgress.Width * Math.Clamp(CurrentPosition() / _duration, 0, 1);
     }
 
     private bool _fillRunning;   // el relleno avanza solo (canción sonando)

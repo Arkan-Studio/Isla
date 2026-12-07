@@ -31,8 +31,8 @@ using PlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 public partial class MainWindow : Window
 {
     // Tamaños de la isla
-    private const double CompactW = 210, CompactH = 38, CompactR = 19;
-    private const double ExpandedW = 440, ExpandedH = 200, ExpandedR = 32;
+    private const double CompactW = 250, CompactH = 46, CompactR = 23;
+    private const double ExpandedW = 440, ExpandedH = 208, ExpandedR = 32;
     private const double ExpandedLyricsW = 710; // con la letra a la derecha
 
     private const string AutoStartKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -73,7 +73,7 @@ public partial class MainWindow : Window
     private static readonly Brush FillActive = Frozen(new SolidColorBrush(Colors.White));
     // Activado: azul de Apple con un punto debajo (aleatorio, repetir, letra)
     private static readonly Brush ModeOn = Frozen(new SolidColorBrush(Color.FromRgb(0x2E, 0x92, 0xFF)));
-    private static readonly Brush LyricsBtnOffFg = Frozen(new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255)));
+    private static readonly Brush LyricsBtnOffFg = Frozen(new SolidColorBrush(Color.FromArgb(0xD9, 255, 255, 255)));
     private Geometry? _playGeo, _pauseGeo;
     private IntPtr _hwnd;
     private bool _renderHooked;
@@ -89,7 +89,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _mediaGoneTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly DispatcherTimer _volumeMiniTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
 
-    private readonly Rectangle[] _eqBars = new Rectangle[8];
+    private readonly Rectangle[] _eqBars = new Rectangle[4];
     private WF.NotifyIcon? _tray;
     private WF.ToolStripMenuItem? _autoStartItem;
 
@@ -105,10 +105,9 @@ public partial class MainWindow : Window
     private long _lastActivity;
 
     // Avisos (batería, temporizador) y temporizador
-    private const double NoticeW = 290;
+    private const double NoticeW = 290, VolumeW = 310;
+    private const double NoticeRoom = 36; // lo que crece la isla abierta para un aviso
     private bool _noticeActive;
-    private Action? _pendingNotice;      // aviso que llegó con la isla en uso: se muestra al cerrarse
-    private long _pendingNoticeAt;
     private readonly DispatcherTimer _noticeTimer = new();
     private DateTime? _timerEnd;
     private readonly DispatcherTimer _timerTick = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -125,8 +124,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        BuildEqualizer(EqSmall, 0, 3, 14);
-        BuildEqualizer(EqBig, 4, 3, 20);
+        BuildEqualizer(EqSmall, 3.5, 17);
 
         _tick.Tick += (_, _) => OnTick();
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!_mouseOver && !_lyricsOpen) SetExpanded(false); };
@@ -182,6 +180,7 @@ public partial class MainWindow : Window
             _settingsWindow?.Close();
             _audioRetryTimer.Stop();
             _audio.Dispose();
+            WindowsVolumeFlyout.Restore();
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         };
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -247,11 +246,32 @@ public partial class MainWindow : Window
             UpdateVisibility();
         }
 
+        KeepOnTop();
+        UpdateWindowsFlyout(); // si se reinicia el Explorador, el medidor vuelve a aparecer
+
         bool tuck = ShouldTuck();
         if (tuck != _tucked) SetTucked(tuck);
 
         if (Environment.TickCount64 - _lastBatteryCheck > 30000) CheckPower();
     }
+
+    private IntPtr _lastForeground;
+
+    /// <summary>
+    /// Windows a veces deja otra ventana por delante aunque la isla sea "siempre visible":
+    /// cada vez que cambia la ventana activa se vuelve a poner encima.
+    /// </summary>
+    private void KeepOnTop()
+    {
+        var fg = Native.GetForegroundWindow();
+        if (fg == _lastForeground || _tray?.ContextMenuStrip?.Visible == true) return;
+        _lastForeground = fg;
+        BringIslandToTop();
+    }
+
+    private void BringIslandToTop() =>
+        Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, 0, 0, 0, 0,
+            Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
 
     private bool IsForegroundFullscreen()
     {

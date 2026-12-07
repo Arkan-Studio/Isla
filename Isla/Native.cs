@@ -26,6 +26,10 @@ internal static class Native
 
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr hIcon);
 
+    public static readonly IntPtr HWND_TOPMOST = new(-1);
+    public const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
     public const int WM_POWERBROADCAST = 0x0218;
     public const int PBT_POWERSETTINGCHANGE = 0x8013;
     public static readonly Guid GUID_ACDC_POWER_SOURCE = new("5d3e9a59-e9d5-4b00-a6bd-ff34ff516548");

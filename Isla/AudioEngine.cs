@@ -192,7 +192,8 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
             _peakDb[b] = Math.Max(db, Math.Max(_peakDb[b] - 0.04, -75));
             double floor = _peakDb[b] - 28;
             double level = db < -95 ? 0 : (db - floor) / 28;
-            Levels[b] = (float)Math.Clamp(level, 0, 1);
+            // Al cuadrado casi: con música fuerte todas las bandas rondan su pico y las barras se veían iguales
+            Levels[b] = (float)Math.Pow(Math.Clamp(level, 0, 1), 1.8);
         }
     }
 

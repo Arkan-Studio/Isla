@@ -231,7 +231,11 @@
         <StackPanel Margin="22,8,22,24">
 
             <!-- Cabecera -->
-            <StackPanel Orientation="Horizontal" Margin="4,14,0,0">
+            <DockPanel Margin="4,14,0,0">
+                <Button DockPanel.Dock="Right" Content="Mostrar la píldora" Style="{StaticResource PlainButton}"
+                        VerticalAlignment="Center" Click="ShowIsland_Click"
+                        ToolTip="Vuelve a desplegar la isla si está escondida o no se ve"/>
+                <StackPanel Orientation="Horizontal">
                 <Border Width="54" Height="22" CornerRadius="11" Background="Black" BorderBrush="#55FFFFFF" BorderThickness="1" VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Fill="White" HorizontalAlignment="Right" Margin="0,0,8,0"/>
                 </Border>
@@ -239,7 +243,8 @@
                     <TextBlock Text="Isla" FontSize="22" FontFamily="{StaticResource SFBold}" FontWeight="Bold"/>
                     <TextBlock Text="Los cambios se aplican al momento." Style="{StaticResource RowSub}"/>
                 </StackPanel>
-            </StackPanel>
+                </StackPanel>
+            </DockPanel>
 
             <!-- ===== Apariencia ===== -->
             <TextBlock Text="APARIENCIA" Style="{StaticResource SectionTitle}"/>
@@ -384,6 +389,14 @@
                             <TextBlock Text="Juegos, videos y presentaciones" Style="{StaticResource RowSub}"/>
                         </StackPanel>
                         <CheckBox x:Name="HideInFullscreen" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,60,0">
+                            <TextBlock Text="Ocultar el volumen de Windows" Style="{StaticResource RowTitle}"/>
+                            <TextBlock Text="Solo se ve el de la isla" Style="{StaticResource RowSub}"/>
+                        </StackPanel>
+                        <CheckBox x:Name="HideWindowsVolume" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
                     </Grid>
                     <Border Style="{StaticResource Sep}"/>
                     <Grid Style="{StaticResource Row}">

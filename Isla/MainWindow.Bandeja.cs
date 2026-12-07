@@ -30,7 +30,7 @@ using PlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
 public partial class MainWindow
 {
-    // ───────────────────────── Bandeja y menú ─────────────────────────
+    // ───────────────────────── Bandeja ─────────────────────────
 
     private void SetupTray()
     {
@@ -58,6 +58,8 @@ public partial class MainWindow
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add("Salir", null, (_, _) => Close());
 
+        menu.Opening += (_, _) => _autoStartItem.Checked = IsAutoStart(); // puede cambiarse en Ajustes
+
         _tray = new WF.NotifyIcon
         {
             Text = "Isla",
@@ -66,14 +68,6 @@ public partial class MainWindow
             Visible = true
         };
         _tray.MouseClick += (_, e) => { if (e.Button == WF.MouseButtons.Left) OpenSettings(); };
-    }
-
-    private void Island_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        if (_tray?.ContextMenuStrip == null) return;
-        _autoStartItem!.Checked = IsAutoStart();
-        _tray.ContextMenuStrip.Show(WF.Cursor.Position);
-        e.Handled = true;
     }
 
     private static SD.Icon MakeTrayIcon()
