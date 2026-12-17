@@ -1,0 +1,22 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 140" fill="none">
+  <defs>
+    <linearGradient id="arkanAmber" x1="20" y1="120" x2="64" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#FB923C"/>
+    </linearGradient>
+  </defs>
+  <polygon points="20,120 32.6,120 63.5,37.89 57.45,20" fill="url(#arkanAmber)"/>
+  <polygon points="57.95,20 70.55,20 108,120 95.4,120" fill="#FAFAFC"/>
+  <rect x="142" y="20" width="12.6" height="100" fill="#FAFAFC"/>
+  <path d="M 147.67 20 L 187.5 20 A 26.5 26.5 0 0 1 187.5 73 L 147.67 73 L 147.67 60.4 L 187.5 60.4 A 13.9 13.9 0 0 0 187.5 32.6 L 147.67 32.6 Z" fill="#FAFAFC"/>
+  <polygon points="174.4,71.11 187.63,71.11 214,120 200.77,120" fill="#FAFAFC"/>
+  <rect x="248" y="20" width="12.6" height="100" fill="#FAFAFC"/>
+  <polygon points="307.51,20 322,20 265.64,75.78 258.71,66.33" fill="#FAFAFC"/>
+  <polygon points="260.22,69.73 273.2,65.07 322,120 307.51,120" fill="#FAFAFC"/>
+  <polygon points="356,120 368.6,120 399.75,37.89 393.45,20" fill="#FAFAFC"/>
+  <polygon points="393.95,20 406.55,20 444,120 431.4,120" fill="#FAFAFC"/>
+  <rect x="375.36" y="86" width="49.28" height="10.58" fill="#FAFAFC"/>
+  <rect x="478" y="20" width="12.6" height="100" fill="#FAFAFC"/>
+  <rect x="543.4" y="20" width="12.6" height="100" fill="#FAFAFC"/>
+  <polygon points="483.29,20 495.39,20 550.71,120 538.61,120" fill="#FAFAFC"/>
+</svg>

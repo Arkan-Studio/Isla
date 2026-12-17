@@ -1,0 +1,50 @@
+name: Reportar un error
+description: Cuéntanos qué falló para poder corregirlo en Isla.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudarnos a mejorar **Isla by ARKAN**. Cuanto más claro sea el reporte, más rápido podremos resolverlo.
+  - type: textarea
+    id: description
+    attributes:
+      label: ¿Qué ocurrió?
+      description: Describe de forma clara y breve el problema que encontraste.
+      placeholder: Al cambiar de canción en Spotify, la letra no se actualiza…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      description: ¿Cómo podemos ver el mismo error en nuestro equipo?
+      placeholder: |
+        1. Abrir Isla con Spotify reproduciendo
+        2. Activar la vista de letra lateral
+        3. Cambiar a otra canción
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Isla
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Versión de Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Registro de errores o capturas (opcional)
+      description: Puedes copiar las últimas líneas de `%LOCALAPPDATA%\Isla\isla.log` o arrastrar una captura de pantalla aquí.
+      render: text

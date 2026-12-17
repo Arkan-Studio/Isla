@@ -7,24 +7,21 @@ using System.Windows.Media.Animation;
 
 namespace Isla;
 
-/// <summary>
-/// Rueda de números como la del temporizador del iPhone: da la vuelta sin fin y se gira
-/// con la rueda del ratón, arrastrando (con inercia) o pulsando un número vecino.
-/// </summary>
 public sealed class WheelPicker : FrameworkElement
 {
     private const double RowAngle = 0.5, Radius = 58, FontSize = 21;
-    private const double RowHeight = 28; // distancia entre el número central y el siguiente
+    private const double RowHeight = 28;
 
     private static readonly DependencyProperty PositionProperty = DependencyProperty.Register(
         "Position", typeof(double), typeof(WheelPicker),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private int _target;          // fila elegida, sin dar la vuelta
+    private int _target;
     private bool _dragging, _moved;
-    private double _startY, _startPos, _lastY, _speed; // _speed en filas por segundo
+    private double _startY, _startPos, _lastY, _speed;
     private long _lastTime;
     private int _wheelRest;
+    private Typeface? _typeface;
 
     public int Count { get; set; } = 60;
     public string Unit { get; set; } = "";
@@ -70,7 +67,7 @@ public sealed class WheelPicker : FrameworkElement
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
-        _wheelRest += e.Delta; // los paneles táctiles mandan pasos más pequeños que una muesca
+        _wheelRest += e.Delta;
         int steps = _wheelRest / Mouse.MouseWheelDeltaForOneLine;
         _wheelRest -= steps * Mouse.MouseWheelDeltaForOneLine;
         if (steps != 0 && !_dragging) ScrollTo(_target - steps);
@@ -100,9 +97,11 @@ public sealed class WheelPicker : FrameworkElement
         Position = _startPos - (y - _startY) / RowHeight;
 
         long time = Environment.TickCount64;
-        if (time > _lastTime)
+        long dt = time - _lastTime;
+        if (dt >= 8)
         {
-            _speed = -(y - _lastY) / RowHeight / (time - _lastTime) * 1000;
+            double instant = -(y - _lastY) / RowHeight / dt * 1000;
+            _speed = _speed * 0.4 + instant * 0.6;
             _lastY = y;
             _lastTime = time;
         }
@@ -115,13 +114,12 @@ public sealed class WheelPicker : FrameworkElement
         _dragging = false;
         ReleaseMouseCapture();
 
-        if (!_moved) // un clic: ir al número pulsado
+        if (!_moved)
         {
             double offset = e.GetPosition(this).Y - ActualHeight / 2;
             ScrollTo((int)Math.Round(Position + offset / RowHeight));
             return;
         }
-        // Si se soltó en movimiento, sigue girando un poco más
         double fling = Environment.TickCount64 - _lastTime < 80 ? Math.Clamp(_speed * 0.18, -15, 15) : 0;
         ScrollTo((int)Math.Round(Position + fling), Math.Abs(fling) > 1 ? 550 : 220);
     }
@@ -136,9 +134,9 @@ public sealed class WheelPicker : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight, pos = Position;
-        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // para recibir el ratón en toda la columna
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
 
-        var face = new Typeface((FontFamily)FindResource("SFSemibold"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        var face = _typeface ??= new Typeface((FontFamily)FindResource("SFSemibold"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         FormattedText Make(string text, double size) => new(text, CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight, face, size, Brushes.White, dpi);
@@ -155,7 +153,7 @@ public sealed class WheelPicker : FrameworkElement
             var text = Make(Wrap(row).ToString(CultureInfo.CurrentCulture), FontSize);
             double y = h / 2 + Radius * Math.Sin(angle);
             dc.PushOpacity(opacity);
-            dc.PushTransform(new ScaleTransform(1, Math.Cos(angle), numberRight, y)); // aplastado, como en un cilindro
+            dc.PushTransform(new ScaleTransform(1, Math.Cos(angle), numberRight, y));
             dc.DrawText(text, new Point(numberRight - text.Width, y - text.Height / 2));
             dc.Pop();
             dc.Pop();

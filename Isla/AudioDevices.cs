@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 
 namespace Isla;
 
-/// <summary>Salidas de audio y micrófono, para el menú de la píldora.</summary>
 internal static class AudioDevices
 {
     public readonly record struct Output(string Id, string Name, bool IsDefault);
@@ -33,29 +33,29 @@ internal static class AudioDevices
 
     public static void SetDefaultOutput(string id)
     {
+        IPolicyConfig? policy = null;
         try
         {
-            var policy = (IPolicyConfig)new PolicyConfigClient();
-            // Como el selector de Windows: la salida normal. La de llamadas no se toca
+            policy = (IPolicyConfig)new PolicyConfigClient();
             Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(id, Role.Console));
             Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(id, Role.Multimedia));
         }
         catch (Exception error) { Log.Error("Audio: cambiar la salida", error); }
+        finally
+        {
+            if (policy != null && Marshal.IsComObject(policy)) Marshal.ReleaseComObject(policy);
+        }
     }
 
-    /// <summary>Si el micrófono está silenciado; null si no hay ninguno.</summary>
-    public static bool? MicMuted() => WithMic(mic => mic.AudioEndpointVolume.Mute);
-
-    public static void ToggleMic() => WithMic(mic => mic.AudioEndpointVolume.Mute = !mic.AudioEndpointVolume.Mute);
-
-    private static bool? WithMic(Func<MMDevice, bool> action)
+    public static bool? MicMuted()
     {
         try
         {
             using var devices = new MMDeviceEnumerator();
-            if (!devices.HasDefaultAudioEndpoint(DataFlow.Capture, Role.Communications)) return null;
-            using var mic = devices.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-            return action(mic);
+            var mics = DefaultMics(devices);
+            if (mics.Count == 0) return null;
+            try { return mics.All(m => m.AudioEndpointVolume.Mute); }
+            finally { foreach (var m in mics) m.Dispose(); }
         }
         catch (Exception error)
         {
@@ -64,14 +64,48 @@ internal static class AudioDevices
         }
     }
 
-    // Windows no publica cómo cambiar la salida predeterminada: esta es la interfaz que usa su panel de sonido
+    public static bool? ToggleMic()
+    {
+        try
+        {
+            using var devices = new MMDeviceEnumerator();
+            var mics = DefaultMics(devices);
+            if (mics.Count == 0) return null;
+            try
+            {
+                bool target = !mics.All(m => m.AudioEndpointVolume.Mute);
+                foreach (var m in mics) m.AudioEndpointVolume.Mute = target;
+                return target;
+            }
+            finally { foreach (var m in mics) m.Dispose(); }
+        }
+        catch (Exception error)
+        {
+            Log.Error("Audio: micrófono", error);
+            return null;
+        }
+    }
+
+    private static List<MMDevice> DefaultMics(MMDeviceEnumerator devices)
+    {
+        var result = new List<MMDevice>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var role in new[] { Role.Communications, Role.Multimedia })
+        {
+            if (!devices.HasDefaultAudioEndpoint(DataFlow.Capture, role)) continue;
+            var mic = devices.GetDefaultAudioEndpoint(DataFlow.Capture, role);
+            if (seen.Add(mic.ID)) result.Add(mic);
+            else mic.Dispose();
+        }
+        return result;
+    }
+
     [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
     private class PolicyConfigClient { }
 
     [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IPolicyConfig
     {
-        // Los diez primeros no se usan; están para que SetDefaultEndpoint quede en su posición
         void Unused1();
         void Unused2();
         void Unused3();

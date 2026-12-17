@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="arkanAmber" x1="28" y1="104" x2="64" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#FB923C"/>
+    </linearGradient>
+    <linearGradient id="arkanBg" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181D"/>
+      <stop offset="100%" stop-color="#09090C"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#arkanBg)"/>
+  <polygon points="28,104 41.2,104 63.47,42.74 57.14,24" fill="url(#arkanAmber)"/>
+  <polygon points="57.66,24 70.86,24 100,104 86.8,104" fill="#FAFAFC"/>
+</svg>

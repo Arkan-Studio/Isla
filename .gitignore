@@ -1,8 +1,11 @@
 bin/
 obj/
-# Ejecutables publicados
+publish/
+dist/
 IslaApp/
-# Copias antiguas hechas a mano (antes de usar git)
 Respaldo-*/
-# Captura suelta
 /Isla/-nologo
+*.mp4
+*.lnk
+*.user
+.vs/

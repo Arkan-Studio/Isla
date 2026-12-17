@@ -1,36 +1,263 @@
 using System;
-using System.Globalization;
-using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using WF = System.Windows.Forms;
 
 namespace Isla;
 
 public partial class SettingsWindow : Window
 {
-    private bool _loading;
+    private const string RepoUrl = "https://github.com/Arkan-Studio/Isla";
+    private const string SupportUrl = "https://ko-fi.com";
 
-    public SettingsWindow()
+    private sealed record ComboOption(string Key, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    private bool _loading;
+    private readonly DispatcherTimer _saveDebounce = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly DispatcherTimer _resetConfirmTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    private readonly DispatcherTimer _clearLyricsConfirmTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    private bool _confirmingReset;
+    private bool _confirmingClearLyrics;
+    private int _savedLyricsCount;
+    private bool _dirtyWrite;
+    private double _scrollTarget;
+    private bool _scrollAnimating;
+    private long _lastScrollFrame;
+
+    public SettingsWindow(string? initialSection = null)
     {
         InitializeComponent();
         Icon = MainWindow.AppIconImage;
         SourceInitialized += (_, _) =>
         {
-            // Barra de título oscura, como el resto de la ventana
             var hwnd = new WindowInteropHelper(this).Handle;
             int on = 1;
-            DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));
+            if (Native.DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
+                Native.DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
         };
+        _saveDebounce.Tick += (_, _) =>
+        {
+            _saveDebounce.Stop();
+            if (_dirtyWrite) { _dirtyWrite = false; Settings.Write(); }
+        };
+        _resetConfirmTimer.Tick += (_, _) => CancelResetConfirm();
+        _clearLyricsConfirmTimer.Tick += (_, _) => CancelClearLyricsConfirm();
+        Closed += (_, _) =>
+        {
+            StopSmoothScroll();
+            _saveDebounce.Stop();
+            _resetConfirmTimer.Stop();
+            _clearLyricsConfirmTimer.Stop();
+            if (_dirtyWrite) { _dirtyWrite = false; Settings.Write(); }
+        };
+        Activated += (_, _) =>
+        {
+            RefreshDynamicVisibility();
+            SyncExternalStates();
+            _ = RefreshSavedLyricsInfoAsync();
+        };
+
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        VersionText.Text = v != null ? $"Isla {v.Major}.{v.Minor}.{v.Build} · by ARKAN" : "Isla · by ARKAN";
+
         LoadValues();
         Hook();
+        RefreshDynamicVisibility();
+        RefreshFeedbackUi();
+        _ = RefreshSavedLyricsInfoAsync();
+
+        if (string.Equals(initialSection, "feedback", StringComparison.OrdinalIgnoreCase))
+            NavFeedback.IsChecked = true;
     }
 
     private static Settings S => Settings.Current;
 
+    private static bool HasSystemBattery()
+    {
+        var st = WF.SystemInformation.PowerStatus.BatteryChargeStatus;
+        return !st.HasFlag(WF.BatteryChargeStatus.NoSystemBattery) && st != WF.BatteryChargeStatus.Unknown;
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            if (Keyboard.FocusedElement is TextBoxBase)
+            {
+                Keyboard.ClearFocus();
+                e.Handled = true;
+                return;
+            }
+            Close();
+            e.Handled = true;
+        }
+    }
+
+    private void ContentScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (ContentScroll.ScrollableHeight <= 0) return;
+        e.Handled = true;
+        double current = _scrollAnimating ? _scrollTarget : ContentScroll.VerticalOffset;
+        _scrollTarget = Math.Clamp(current - e.Delta * 0.42, 0, ContentScroll.ScrollableHeight);
+        if (!_scrollAnimating)
+        {
+            _scrollAnimating = true;
+            _lastScrollFrame = Stopwatch.GetTimestamp();
+            CompositionTarget.Rendering += OnSmoothScrollFrame;
+        }
+    }
+
+    private void OnSmoothScrollFrame(object? sender, EventArgs e)
+    {
+        long now = Stopwatch.GetTimestamp();
+        double dt = Math.Clamp((double)(now - _lastScrollFrame) / Stopwatch.Frequency, 0.001, 0.05);
+        _lastScrollFrame = now;
+
+        double current = ContentScroll.VerticalOffset;
+        double diff = _scrollTarget - current;
+        if (Math.Abs(diff) < 0.4)
+        {
+            ContentScroll.ScrollToVerticalOffset(_scrollTarget);
+            StopSmoothScroll();
+            return;
+        }
+        double alpha = 1.0 - Math.Exp(-dt * 14.0);
+        ContentScroll.ScrollToVerticalOffset(current + diff * alpha);
+    }
+
+    private void StopSmoothScroll()
+    {
+        if (!_scrollAnimating) return;
+        _scrollAnimating = false;
+        CompositionTarget.Rendering -= OnSmoothScrollFrame;
+    }
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (PageAppearance == null) return;
+        StopSmoothScroll();
+        ContentScroll?.ScrollToTop();
+        _scrollTarget = 0;
+        CancelResetConfirm();
+        CancelClearLyricsConfirm();
+
+        FrameworkElement active = NavBehavior.IsChecked == true ? PageBehavior
+            : NavLyrics.IsChecked == true ? PageLyrics
+            : NavActivities.IsChecked == true ? PageActivities
+            : NavAdvanced.IsChecked == true ? PageAdvanced
+            : NavSystem.IsChecked == true ? PageSystem
+            : NavFeedback.IsChecked == true ? PageFeedback
+            : PageAppearance;
+
+        foreach (var page in new FrameworkElement[] { PageAppearance, PageBehavior, PageLyrics, PageActivities, PageAdvanced, PageSystem, PageFeedback })
+        {
+            if (page == active)
+            {
+                page.Visibility = Visibility.Visible;
+                var slide = new TranslateTransform(0, 8);
+                page.RenderTransform = slide;
+                var dur = TimeSpan.FromMilliseconds(160);
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
+                slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, dur) { EasingFunction = ease });
+            }
+            else
+            {
+                page.Visibility = Visibility.Collapsed;
+            }
+        }
+    }
+
+    private void PopulateCombos()
+    {
+        var monitors = new List<ComboOption>
+        {
+            new("Primary", Loc.T("Monitor principal", "Primary display")),
+            new("Cursor", Loc.T("Seguir al ratón", "Follow cursor")),
+        };
+        var screens = WF.Screen.AllScreens;
+        for (int i = 0; i < screens.Length; i++)
+        {
+            var sc = screens[i];
+            string primaryTag = sc.Primary ? Loc.T(" · Principal", " · Primary") : "";
+            string label = $"{Loc.T("Pantalla", "Display")} {i + 1} ({sc.Bounds.Width}×{sc.Bounds.Height}){primaryTag}";
+            monitors.Add(new ComboOption(sc.DeviceName, label));
+        }
+        MonitorCombo.ItemsSource = monitors;
+        MonitorCombo.SelectedValue = monitors.Exists(x => x.Key == S.Monitor) ? S.Monitor : "Primary";
+
+        var tuckItems = new List<ComboOption>
+        {
+            new("Never", Loc.T("Nunca", "Never")),
+            new("Maximized", Loc.T("Con ventana maximizada", "With maximized window")),
+            new("Always", Loc.T("Siempre", "Always")),
+        };
+        TuckCombo.ItemsSource = tuckItems;
+        TuckCombo.SelectedValue = S.TuckMode is "Never" or "Always" ? S.TuckMode : "Maximized";
+
+        var ytItems = new List<ComboOption>
+        {
+            new("Always", Loc.T("Siempre", "Always")),
+            new("MusicOnly", Loc.T("Solo música", "Music only")),
+            new("Ignore", Loc.T("Ignorar", "Ignore")),
+        };
+        YouTubeCombo.ItemsSource = ytItems;
+        YouTubeCombo.SelectedValue = S.YouTubeMode is "Always" or "Ignore" ? S.YouTubeMode : "MusicOnly";
+    }
+
+    private void RefreshDynamicVisibility()
+    {
+        bool multiMonitor = WF.Screen.AllScreens.Length > 1;
+        MonitorRow.Visibility = MonitorSep.Visibility = multiMonitor ? Visibility.Visible : Visibility.Collapsed;
+
+        bool win10Flyout = WindowsVolumeFlyout.IsSupported;
+        HideWindowsVolumeRow.Visibility = HideWindowsVolumeSep.Visibility = win10Flyout ? Visibility.Visible : Visibility.Collapsed;
+
+        bool hasBattery = HasSystemBattery();
+        BatteryNoticesRow.Visibility = BatteryNoticesSep.Visibility = hasBattery ? Visibility.Visible : Visibility.Collapsed;
+
+        bool installed = Installer.IsAlreadyInstalled();
+        UninstallRow.Visibility = UninstallSep.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+
+        RefreshHotkeysWarning();
+    }
+
+    private void RefreshHotkeysWarning()
+    {
+        bool warn = S.GlobalHotkeys && Island?.HotkeysPartialFailure == true;
+        HotkeysWarnText.Visibility = warn ? Visibility.Visible : Visibility.Collapsed;
+        if (warn)
+            HotkeysWarnText.Text = Loc.T(
+                "Uno o más atajos ya están en uso por otra aplicación.",
+                "One or more shortcuts are already in use by another app.");
+    }
+
+    private void SyncExternalStates()
+    {
+        _loading = true;
+        LyricsSide.IsChecked = S.LyricsSide;
+        AutoStart.IsChecked = MainWindow.IsAutoStart();
+        _loading = false;
+    }
+
     private void LoadValues()
     {
         _loading = true;
+        PopulateCombos();
         SizeS.IsChecked = S.Scale < 0.95;
         SizeL.IsChecked = S.Scale > 1.05;
         SizeM.IsChecked = !(SizeS.IsChecked == true || SizeL.IsChecked == true);
@@ -42,22 +269,31 @@ public partial class SettingsWindow : Window
         BackdropDim.Value = S.BackdropDim;
         WavesArt.IsChecked = S.WavesFromArt;
         WavesWhite.IsChecked = !S.WavesFromArt;
+        Clock24.IsChecked = S.Clock24h;
+        Clock12.IsChecked = !S.Clock24h;
         OpenHover.IsChecked = S.OpenOnHover;
         OpenClick.IsChecked = !S.OpenOnHover;
         CollapseDelay.Value = S.CollapseDelay;
         PeekOnTrackChange.IsChecked = S.PeekOnTrackChange;
         PeekSeconds.Value = S.PeekSeconds;
         HideInFullscreen.IsChecked = S.HideInFullscreen;
+        IgnoreVideoPlatforms.IsChecked = S.IgnoreVideoPlatforms;
         WheelVolume.IsChecked = S.WheelVolume;
+        VolumeNotice.IsChecked = S.VolumeNotice;
         HideWindowsVolume.IsChecked = S.HideWindowsVolume;
+        ShelfDragOpen.IsChecked = S.ShelfDragOpen;
         WheelStep.Value = S.WheelStep;
         LyricsSize.Value = S.LyricsSize;
+        LyricsSide.IsChecked = S.LyricsSide;
         LyricsOffset.Value = S.LyricsOffset;
         WordOffset.Value = S.WordLyricsOffset;
-        TuckNever.IsChecked = S.TuckMode == "Never";
-        TuckAlways.IsChecked = S.TuckMode == "Always";
-        TuckMax.IsChecked = S.TuckMode is not ("Never" or "Always");
         BatteryNotices.IsChecked = S.BatteryNotices;
+        AudioDeviceNotices.IsChecked = S.AudioDeviceNotices;
+        TimerSound.IsChecked = S.TimerSound;
+        AlwaysPresent.IsChecked = S.AlwaysPresent;
+        GlobalHotkeys.IsChecked = S.GlobalHotkeys;
+        LangEn.IsChecked = Loc.IsEn;
+        LangEs.IsChecked = !Loc.IsEn;
         AutoStart.IsChecked = MainWindow.IsAutoStart();
         _loading = false;
         RefreshLabels();
@@ -65,49 +301,111 @@ public partial class SettingsWindow : Window
 
     private void Hook()
     {
-        foreach (var rb in new[] { SizeS, SizeM, SizeL, PosLeft, PosCenter, PosRight, WavesArt, WavesWhite, OpenHover, OpenClick, TuckNever, TuckMax, TuckAlways })
-            rb.Checked += (_, _) => Commit();
-        foreach (var cb in new[] { ArtBackground, PeekOnTrackChange, HideInFullscreen, HideWindowsVolume, WheelVolume, BatteryNotices })
-        {
-            cb.Checked += (_, _) => Commit();
-            cb.Unchecked += (_, _) => Commit();
-        }
-        foreach (var sl in new[] { TopOffset, BackdropDim, CollapseDelay, PeekSeconds, WheelStep, LyricsSize, LyricsOffset, WordOffset })
-            sl.ValueChanged += (_, _) => Commit();
+        // Visual controls: preview on island when changed
+        foreach (var rb in new[] { SizeS, SizeM, SizeL, PosLeft, PosCenter, PosRight, WavesArt, WavesWhite, Clock24, Clock12 })
+            rb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+        ArtBackground.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+        ArtBackground.Unchecked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+        MonitorCombo.SelectionChanged += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+        foreach (var sl in new[] { TopOffset, BackdropDim })
+            sl.ValueChanged += (_, _) => Commit(immediateWrite: false, previewVisual: true);
 
-        AutoStart.Checked += (_, _) => MainWindow.SetAutoStart(true);
-        AutoStart.Unchecked += (_, _) => MainWindow.SetAutoStart(false);
+        // Non-visual controls: apply immediately without popping open the island
+        foreach (var rb in new[] { OpenHover, OpenClick })
+            rb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
+        TuckCombo.SelectionChanged += (_, _) => Commit(immediateWrite: true, previewVisual: false);
+        YouTubeCombo.SelectionChanged += (_, _) => Commit(immediateWrite: true, previewVisual: false);
+        foreach (var cb in new[]
+        {
+            PeekOnTrackChange, HideInFullscreen, VolumeNotice, HideWindowsVolume,
+            WheelVolume, ShelfDragOpen, LyricsSide, BatteryNotices, AudioDeviceNotices,
+            TimerSound, AlwaysPresent, GlobalHotkeys, IgnoreVideoPlatforms
+        })
+        {
+            cb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
+            cb.Unchecked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
+        }
+        foreach (var sl in new[] { CollapseDelay, PeekSeconds, WheelStep, LyricsSize, LyricsOffset, WordOffset })
+            sl.ValueChanged += (_, _) => Commit(immediateWrite: false, previewVisual: false);
+
+        AutoStart.Checked += (_, _) => { if (!_loading) MainWindow.SetAutoStart(true); };
+        AutoStart.Unchecked += (_, _) => { if (!_loading) MainWindow.SetAutoStart(false); };
+        LangEs.Checked += (_, _) => SwitchLanguage("es");
+        LangEn.Checked += (_, _) => SwitchLanguage("en");
     }
 
-    private void Commit()
+    private void SwitchLanguage(string lang)
+    {
+        if (_loading || string.Equals(S.Language, lang, StringComparison.OrdinalIgnoreCase)) return;
+        S.Language = lang;
+        Settings.Write();
+        Loc.Apply(lang);
+        _loading = true;
+        PopulateCombos();
+        _loading = false;
+        CancelResetConfirm();
+        CancelClearLyricsConfirm();
+        RefreshLabels();
+        RefreshHotkeysWarning();
+        RefreshFeedbackUi();
+        _ = RefreshSavedLyricsInfoAsync();
+    }
+
+    private void Commit(bool immediateWrite, bool previewVisual)
     {
         if (_loading) return;
         S.Scale = SizeS.IsChecked == true ? 0.9 : SizeL.IsChecked == true ? 1.15 : 1.0;
         S.Position = PosLeft.IsChecked == true ? "Left" : PosRight.IsChecked == true ? "Right" : "Center";
+        S.Monitor = MonitorCombo.SelectedValue as string ?? "Primary";
         S.TopOffset = Math.Round(TopOffset.Value);
         S.ArtBackground = ArtBackground.IsChecked == true;
         S.BackdropDim = Math.Round(BackdropDim.Value);
         S.WavesFromArt = WavesArt.IsChecked == true;
+        S.Clock24h = Clock24.IsChecked == true;
         S.OpenOnHover = OpenHover.IsChecked == true;
         S.CollapseDelay = Math.Round(CollapseDelay.Value, 1);
         S.PeekOnTrackChange = PeekOnTrackChange.IsChecked == true;
         S.PeekSeconds = Math.Round(PeekSeconds.Value * 2) / 2;
         S.HideInFullscreen = HideInFullscreen.IsChecked == true;
+        S.IgnoreVideoPlatforms = IgnoreVideoPlatforms.IsChecked == true;
+        S.YouTubeMode = YouTubeCombo.SelectedValue as string ?? "MusicOnly";
         S.WheelVolume = WheelVolume.IsChecked == true;
+        S.VolumeNotice = VolumeNotice.IsChecked == true;
         S.HideWindowsVolume = HideWindowsVolume.IsChecked == true;
+        S.ShelfDragOpen = ShelfDragOpen.IsChecked == true;
         S.WheelStep = Math.Round(WheelStep.Value);
         S.LyricsSize = Math.Round(LyricsSize.Value);
+        S.LyricsSide = LyricsSide.IsChecked == true;
         S.LyricsOffset = Math.Round(LyricsOffset.Value, 1);
         S.WordLyricsOffset = Math.Round(WordOffset.Value, 1);
-        S.TuckMode = TuckNever.IsChecked == true ? "Never" : TuckAlways.IsChecked == true ? "Always" : "Maximized";
+        S.TuckMode = TuckCombo.SelectedValue as string ?? "Never";
         S.BatteryNotices = BatteryNotices.IsChecked == true;
+        S.AudioDeviceNotices = AudioDeviceNotices.IsChecked == true;
+        S.TimerSound = TimerSound.IsChecked == true;
+        S.AlwaysPresent = AlwaysPresent.IsChecked == true;
+        S.GlobalHotkeys = GlobalHotkeys.IsChecked == true;
+
         RefreshLabels();
-        Settings.Save();
+        Settings.NotifyChanged(previewVisual);
+        RefreshHotkeysWarning();
+
+        if (immediateWrite)
+        {
+            _saveDebounce.Stop();
+            _dirtyWrite = false;
+            Settings.Write();
+        }
+        else
+        {
+            _dirtyWrite = true;
+            _saveDebounce.Stop();
+            _saveDebounce.Start();
+        }
     }
 
     private void RefreshLabels()
     {
-        var c = CultureInfo.GetCultureInfo("es-ES");
+        var c = Loc.Culture;
         TopOffsetVal.Text = $"{Math.Round(TopOffset.Value)} px";
         BackdropDimVal.Text = $"{Math.Round(BackdropDim.Value)} %";
         CollapseDelayVal.Text = Math.Round(CollapseDelay.Value, 1).ToString("0.0", c) + " s";
@@ -119,23 +417,243 @@ public partial class SettingsWindow : Window
         double wordOff = Math.Round(WordOffset.Value, 1);
         WordOffsetVal.Text = (wordOff > 0 ? "+" : "") + wordOff.ToString("0.0", c) + " s";
 
-        // Lo que depende de otro interruptor se ve atenuado cuando no aplica
-        BackdropDim.IsEnabled = ArtBackground.IsChecked == true;
-        PeekSeconds.IsEnabled = PeekOnTrackChange.IsChecked == true;
-        WheelStep.IsEnabled = WheelVolume.IsChecked == true;
-        CollapseDelay.IsEnabled = true;
-        BackdropDim.Opacity = BackdropDim.IsEnabled ? 1 : 0.4;
-        var (count, bytes) = LyricsService.SavedInfo();
-        SavedLyricsInfo.Text = count == 0 ? "Ninguna todavía"
-            : $"{count} {(count == 1 ? "canción" : "canciones")} · {Math.Max(1, bytes / 1024)} KB";
-        PeekSeconds.Opacity = PeekSeconds.IsEnabled ? 1 : 0.4;
-        WheelStep.Opacity = WheelStep.IsEnabled ? 1 : 0.4;
+        SetRowEnabled(BackdropDimRow, BackdropDim, ArtBackground.IsChecked == true);
+        SetRowEnabled(PeekSecondsRow, PeekSeconds, PeekOnTrackChange.IsChecked == true);
+        SetRowEnabled(WheelStepRow, WheelStep, WheelVolume.IsChecked == true);
+    }
+
+    private static void SetRowEnabled(FrameworkElement row, UIElement control, bool enabled)
+    {
+        control.IsEnabled = enabled;
+        row.Opacity = enabled ? 1.0 : 0.42;
+    }
+
+    private async Task RefreshSavedLyricsInfoAsync()
+    {
+        var (count, bytes) = await Task.Run(LyricsService.SavedInfo);
+        _savedLyricsCount = count;
+        SavedLyricsInfo.Text = count == 0
+            ? Loc.T("Ninguna todavía", "None yet")
+            : $"{count} {(count == 1 ? Loc.T("canción", "song") : Loc.T("canciones", "songs"))} · {MainWindow.FormatFileSize(bytes)}";
+        ClearLyricsBtn.IsEnabled = count > 0;
+        if (count == 0) CancelClearLyricsConfirm();
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
+        if (!_confirmingReset)
+        {
+            _confirmingReset = true;
+            ResetBtn.Content = Loc.T("¿Seguro? Confirmar", "Sure? Confirm");
+            _resetConfirmTimer.Stop();
+            _resetConfirmTimer.Start();
+            return;
+        }
+        CancelResetConfirm();
         Settings.Reset();
         LoadValues();
+        RefreshHotkeysWarning();
+    }
+
+    private void CancelResetConfirm()
+    {
+        _resetConfirmTimer.Stop();
+        if (!_confirmingReset) return;
+        _confirmingReset = false;
+        ResetBtn.SetResourceReference(ContentProperty, "S_ResetBtn");
+    }
+
+    private void ClearLyrics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_savedLyricsCount == 0) return;
+        if (!_confirmingClearLyrics)
+        {
+            _confirmingClearLyrics = true;
+            ClearLyricsBtn.Content = Loc.T("Confirmar borrado", "Confirm clear");
+            ClearLyricsBtn.Style = (Style)FindResource("DestructiveButton");
+            _clearLyricsConfirmTimer.Stop();
+            _clearLyricsConfirmTimer.Start();
+            return;
+        }
+        CancelClearLyricsConfirm();
+        LyricsService.ClearSaved();
+        _ = RefreshSavedLyricsInfoAsync();
+    }
+
+    private void CancelClearLyricsConfirm()
+    {
+        _clearLyricsConfirmTimer.Stop();
+        if (!_confirmingClearLyrics) return;
+        _confirmingClearLyrics = false;
+        ClearLyricsBtn.SetResourceReference(ContentProperty, "S_Delete");
+        ClearLyricsBtn.Style = (Style)FindResource("PlainButton");
+    }
+
+    private void Uninstall_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string exe = Installer.DefaultInstallExe;
+            if (!File.Exists(exe)) return;
+            Process.Start(new ProcessStartInfo(exe, "--uninstall") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception error) { Log.Error("Ajustes: abrir desinstalador", error); }
+    }
+
+    private void OpenLog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Isla");
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception error) { Log.Error("Ajustes: abrir registro", error); }
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception error) { Log.Error("Ajustes: abrir enlace", error); }
+    }
+
+    private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(RepoUrl);
+    private void OpenSupport_Click(object sender, RoutedEventArgs e) => OpenUrl(SupportUrl);
+
+    // ─── Comentarios / Feedback ───
+
+    private void FbCategory_Checked(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded) RefreshFeedbackUi();
+    }
+
+    private void FbMood_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton clicked || clicked.IsChecked != true) return;
+        foreach (var btn in new[] { FbMoodGreat, FbMoodGood, FbMoodOk, FbMoodBad })
+        {
+            if (!ReferenceEquals(btn, clicked)) btn.IsChecked = false;
+        }
+    }
+
+    private void FbInput_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        FbSubjectPlaceholder.Visibility = FbSubjectBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        FbMessagePlaceholder.Visibility = FbMessageBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        FbContactPlaceholder.Visibility = FbContactBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        FbCharCount.Text = $"{FbMessageBox.Text.Length} / 1000";
+        UpdateFeedbackValidation();
+    }
+
+    private void UpdateFeedbackValidation()
+    {
+        int trimmedLen = FbMessageBox.Text.Trim().Length;
+        bool valid = trimmedLen >= 5;
+        FbSendBtn.IsEnabled = valid;
+        if (trimmedLen > 0 && !valid)
+        {
+            FbMinHintText.Text = Loc.T("Mín. 5 caracteres", "Min. 5 characters");
+            FbMinHintText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            FbMinHintText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void FbInput_FocusChanged(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var accent = (Brush)FindResource("AccentBrush");
+        var idle = (Brush)FindResource("SurfaceLine");
+        FbSubjectFrame.BorderBrush = FbSubjectBox.IsKeyboardFocusWithin ? accent : idle;
+        FbMessageFrame.BorderBrush = FbMessageBox.IsKeyboardFocusWithin ? accent : idle;
+        FbContactFrame.BorderBrush = FbContactBox.IsKeyboardFocusWithin ? accent : idle;
+    }
+
+    private void RefreshFeedbackUi()
+    {
+        if (FbMessagePlaceholder == null) return;
+
+        bool isBug = FbCatBug.IsChecked == true;
+        FbLogRow.Visibility = FbLogSep.Visibility = isBug ? Visibility.Visible : Visibility.Collapsed;
+
+        FbMessagePlaceholder.Text = isBug
+            ? Loc.T("¿Qué ocurrió y cómo podemos reproducirlo?…", "What happened and how can we reproduce it?…")
+            : FbCatDesign.IsChecked == true
+                ? Loc.T("¿Qué ajuste visual, de espaciado o animación mejorarías?…", "What visual, spacing, or animation detail would you improve?…")
+                : FbCatOther.IsChecked == true
+                    ? Loc.T("Escribe aquí tu comentario…", "Write your feedback here…")
+                    : Loc.T("Describe la función o mejora que te gustaría ver en Isla…", "Describe the feature or improvement you'd like to see in Isla…");
+
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        string ver = v != null ? $"{v.Major}.{v.Minor}.{v.Build}" : Installer.Version;
+        string win = Environment.OSVersion.Version.Build >= 22000 ? "Windows 11" : "Windows 10";
+        string lang = Loc.IsEn ? "English" : "Español";
+        FbTechSummaryText.Text = $"Isla {ver} · {win} · {lang}";
+        UpdateFeedbackValidation();
+    }
+
+    private void FbSend_Click(object sender, RoutedEventArgs e)
+    {
+        string message = FbMessageBox.Text.Trim();
+        if (message.Length < 5) return;
+
+        bool isBug = FbCatBug.IsChecked == true;
+        // Payload listo para conectar al canal de recepción (webhook, Formspree, API o GitHub Issues)
+        string category = isBug ? "bug"
+            : FbCatDesign.IsChecked == true ? "design"
+            : FbCatOther.IsChecked == true ? "other"
+            : "idea";
+        string? mood = FbMoodGreat.IsChecked == true ? "great"
+            : FbMoodGood.IsChecked == true ? "good"
+            : FbMoodOk.IsChecked == true ? "ok"
+            : FbMoodBad.IsChecked == true ? "bad"
+            : null;
+        bool includeTech = FbIncludeTech.IsChecked == true;
+        bool includeLog = isBug && FbIncludeLog.IsChecked == true;
+        _ = (category, mood, FbSubjectBox.Text.Trim(), message, FbContactBox.Text.Trim(), includeTech, includeLog);
+
+        string catLabel = isBug ? Loc.T("Error", "Bug")
+            : FbCatDesign.IsChecked == true ? Loc.T("Diseño", "Design")
+            : FbCatOther.IsChecked == true ? Loc.T("Otro", "Other")
+            : Loc.T("Sugerencia", "Suggestion");
+
+        var parts = new List<string> { catLabel };
+        if (includeTech) parts.Add(Loc.T("Datos técnicos", "Technical info"));
+        if (includeLog) parts.Add("isla.log");
+        FbSuccessMeta.Text = string.Join(" · ", parts);
+
+        FbFormPanel.Visibility = Visibility.Collapsed;
+        FbSuccessCard.Visibility = Visibility.Visible;
+        FbSuccessCard.Opacity = 0;
+        FbSuccessCard.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+    }
+
+    private void FbReset_Click(object sender, RoutedEventArgs e)
+    {
+        FbSubjectBox.Clear();
+        FbMessageBox.Clear();
+        FbContactBox.Clear();
+        FbMoodGreat.IsChecked = false;
+        FbMoodGood.IsChecked = false;
+        FbMoodOk.IsChecked = false;
+        FbMoodBad.IsChecked = false;
+        FbIncludeLog.IsChecked = false;
+        FbCatIdea.IsChecked = true;
+        FbSuccessCard.Visibility = Visibility.Collapsed;
+        FbFormPanel.Visibility = Visibility.Visible;
+        FbFormPanel.Opacity = 0;
+        FbFormPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+        RefreshFeedbackUi();
+        FbMessageBox.Focus();
     }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => Application.Current.MainWindow?.Close();
@@ -143,21 +661,4 @@ public partial class SettingsWindow : Window
     private static MainWindow? Island => Application.Current.MainWindow as MainWindow;
 
     private void ShowIsland_Click(object sender, RoutedEventArgs e) => Island?.ShowIsland();
-
-    private void Timer_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string t } && int.TryParse(t, out int minutes))
-            Island?.StartTimer(TimeSpan.FromMinutes(minutes));
-    }
-
-    private void CancelTimer_Click(object sender, RoutedEventArgs e) => Island?.CancelTimer();
-
-    private void ClearLyrics_Click(object sender, RoutedEventArgs e)
-    {
-        LyricsService.ClearSaved();
-        RefreshLabels();
-    }
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }

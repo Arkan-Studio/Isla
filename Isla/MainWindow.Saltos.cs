@@ -9,12 +9,11 @@ namespace Isla;
 
 public partial class MainWindow
 {
-    // ───────────────────────── Cambio de canción en la píldora cerrada ─────────────────────────
-
-    private readonly List<string> _history = new(); // canciones dejadas atrás, la última al final
+    private readonly List<string> _history = new();
     private long _lastSkipAnimation = -10000;
     private DispatcherTimer? _restartConfirm;
     private string _restartKey = "";
+    private bool _lastSkipWasRestart;
 
     private void NoteDirection(string newKey)
     {
@@ -30,22 +29,31 @@ public partial class MainWindow
             _history.Add(_trackKey);
             if (_history.Count > 30) _history.RemoveAt(0);
         }
-        _wentBackAt = back ? now : -10000; // los textos se deslizan hacia el mismo lado
+        _wentBackAt = back ? now : -10000;
     }
 
-    /// <summary>
-    /// Al cambiar de canción la posición también cae a cero: se espera un momento y, si la canción
-    /// sigue siendo la misma, es que se volvió al inicio.
-    /// </summary>
     private void ConfirmRestart()
     {
         if (_restartConfirm == null)
         {
-            _restartConfirm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-            _restartConfirm.Tick += (_, _) =>
+            _restartConfirm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            _restartConfirm.Tick += async (_, _) =>
             {
                 _restartConfirm.Stop();
-                if (_restartKey == _trackKey) AnimateSkip(restart: true);
+                var s = _session;
+                if (s == null) return;
+                try
+                {
+                    var p = await s.TryGetMediaPropertiesAsync();
+                    if (!ReferenceEquals(s, _session) || p == null) return;
+                    var (artist, _) = SplitArtist(p);
+                    if (p.Title + "|" + artist == _restartKey && _restartKey == _trackKey)
+                        AnimateSkip(restart: true);
+                }
+                catch (Exception error)
+                {
+                    Log.Error("Medios: confirmar vuelta al inicio", error);
+                }
             };
         }
         _restartKey = _trackKey;
@@ -53,16 +61,13 @@ public partial class MainWindow
         _restartConfirm.Start();
     }
 
-    /// <summary>
-    /// La píldora da un empujón hacia donde se va y la carátula entra girando; al volver al inicio,
-    /// la carátula da una vuelta completa hacia atrás. Abierta tiene sus propias animaciones.
-    /// </summary>
     private void AnimateSkip(bool restart)
     {
         if (!_shown || _expanded || _tucked || _noticeActive || _volumeMiniTimer.IsEnabled) return;
         long now = Environment.TickCount64;
-        if (now - _lastSkipAnimation < 900) return; // algunas apps mandan el título y el artista por separado
+        if (now - _lastSkipAnimation < 900 && (restart || !_lastSkipWasRestart)) return;
         _lastSkipAnimation = now;
+        _lastSkipWasRestart = restart;
 
         double dir = restart || now - _wentBackAt < 1500 ? -1 : 1;
 
@@ -80,7 +85,6 @@ public partial class MainWindow
             new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.6 }));
         IslandScale.BeginAnimation(ScaleTransform.ScaleXProperty, stretch);
 
-        // La carátula: transformaciones propias, para no pisar el encogido de la pausa
         if (ArtSmallSlot.RenderTransform is not TransformGroup group || group.IsFrozen)
         {
             group = new TransformGroup();

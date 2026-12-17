@@ -3,12 +3,9 @@ using System.IO;
 
 namespace Isla;
 
-/// <summary>
-/// Registro de errores en %LOCALAPPDATA%\Isla\isla.log. Nunca lanza: si no se puede escribir, se pierde.
-/// </summary>
 internal static class Log
 {
-    private const long MaxBytes = 512 * 1024; // al pasarse, el actual queda como isla.anterior.log
+    private const long MaxBytes = 512 * 1024;
     private static readonly object Gate = new();
     private static string _last = "";
 
@@ -21,7 +18,6 @@ internal static class Log
         {
             lock (Gate)
             {
-                // El mismo error repetido (p. ej. en cada cuadro) se apunta una sola vez
                 string signature = where + "|" + ex.GetType().FullName + "|" + ex.Message;
                 if (signature == _last) return;
                 _last = signature;

@@ -1,21 +1,39 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
+using System.Windows.Shapes;
 
 namespace Isla;
 
 public partial class MainWindow
 {
-    // ───────────────────────── Menú de clic derecho ─────────────────────────
+    private int _menuRefreshSeq;
+    private long _suppressAudioNoticeUntil;
+    private bool _micMuted;
 
-    private DispatcherTimer? _copiedReset;
+    private bool MenuOpen => _expanded && IsSecondaryView(_view);
 
-    private bool MenuOpen => _expanded && _view == MenuView;
+    private void OpenSecondary_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        OpenSecondaryPanel();
+    }
 
-    /// <summary>La píldora se abre convertida en menú; otro clic derecho vuelve a la canción.</summary>
+    private void OpenSecondaryPanel()
+    {
+        SetLyricsOpen(false);
+        _peekTimer.Stop();
+        _collapseTimer.Stop();
+        _customOpen = false;
+        bool wasExpanded = _expanded;
+        SetExpanded(true);
+        ShowView(_shelfFiles.Count > 0 ? ShelfView : ToolsView, animate: wasExpanded);
+    }
+
     private void Island_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
@@ -23,33 +41,41 @@ public partial class MainWindow
         if (MenuOpen)
         {
             if (_hasMedia) ShowView(PlayerView);
+            else if (Idle) ShowView(HomeView);
             else SetExpanded(false);
             return;
         }
+        OpenSecondaryPanel();
+    }
 
-        SetLyricsOpen(false);
-        _peekTimer.Stop();
-        _collapseTimer.Stop();
-        RefreshMenu();
-        bool wasExpanded = _expanded;
-        SetExpanded(true);
-        ShowView(MenuView, animate: wasExpanded);
+    private void OutputScroll_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is ScrollViewer sv)
+        {
+            sv.ScrollToVerticalOffset(sv.VerticalOffset - e.Delta * 0.5);
+            e.Handled = true;
+        }
     }
 
     private void RefreshMenu()
     {
-        ResetCopyTile();
-        MenuCopyBtn.IsEnabled = _hasMedia && !string.IsNullOrWhiteSpace(_title);
-        MenuAppBtn.IsEnabled = _hasMedia && !string.IsNullOrEmpty(_session?.SourceAppUserModelId);
-        MenuAppBtn.ToolTip = SourceText.ToolTip;
-        RefreshOutputs();
-        RefreshMic();
+        UpdateVolumeUi();
+        _ = RefreshAudioMenuAsync();
     }
 
-    private void RefreshOutputs()
+    private async Task RefreshAudioMenuAsync()
+    {
+        int seq = ++_menuRefreshSeq;
+        var (outputs, muted) = await Task.Run(() => (AudioDevices.Outputs(), AudioDevices.MicMuted()));
+        if (seq != _menuRefreshSeq) return;
+        RenderOutputs(outputs);
+        ApplyMicUi(muted);
+    }
+
+    private void RenderOutputs(List<AudioDevices.Output> outputs)
     {
         OutputList.Children.Clear();
-        foreach (var output in AudioDevices.Outputs())
+        foreach (var output in outputs)
             OutputList.Children.Add(OutputRow(output));
         if (OutputList.Children.Count == 0)
             OutputList.Children.Add(new TextBlock
@@ -58,7 +84,31 @@ public partial class MainWindow
             });
     }
 
-    /// <summary>"Altavoces (Realtek Audio)" se muestra como "Altavoces" y debajo "Realtek Audio".</summary>
+    private UIElement VectorIcon(string key, double size, Brush stroke, double thickness = 2.0) => new Viewbox
+    {
+        Width = size,
+        Height = size,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new Canvas
+        {
+            Width = 24,
+            Height = 24,
+            Children =
+            {
+                new Path
+                {
+                    Data = (Geometry)FindResource(key),
+                    Stroke = stroke,
+                    StrokeThickness = thickness,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round
+                }
+            }
+        }
+    };
+
     private Button OutputRow(AudioDevices.Output output)
     {
         string name = output.Name, detail = "";
@@ -74,12 +124,7 @@ public partial class MainWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
 
-        var icons = (FontFamily)FindResource("Icons");
-        grid.Children.Add(new TextBlock
-        {
-            Text = OutputGlyph(output.Name), FontFamily = icons, FontSize = 14,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-        });
+        grid.Children.Add(VectorIcon(OutputIconKey(output.Name), 15, Brushes.White, 1.9));
 
         var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) };
         texts.Children.Add(new TextBlock { Text = name, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -94,80 +139,67 @@ public partial class MainWindow
 
         if (output.IsDefault)
         {
-            var check = new TextBlock
-            {
-                Text = "", FontFamily = icons, FontSize = 12, Foreground = ModeOn,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-            };
+            var check = VectorIcon("CheckGeo", 13, ModeOn, 2.4);
             Grid.SetColumn(check, 2);
             grid.Children.Add(check);
         }
 
         var row = new Button { Style = (Style)FindResource("OutputButton"), Content = grid, ToolTip = output.Name };
         if (output.IsDefault) row.Background = OutputSelected;
-        row.Click += (_, _) =>
+        row.Click += async (_, _) =>
         {
             if (output.IsDefault) return;
-            AudioDevices.SetDefaultOutput(output.Id);
-            RefreshOutputs();
+            try
+            {
+                _suppressAudioNoticeUntil = Environment.TickCount64 + 1500;
+                await Task.Run(() => AudioDevices.SetDefaultOutput(output.Id));
+                await RefreshAudioMenuAsync();
+            }
+            catch { }
         };
         return row;
     }
 
     private static readonly Brush OutputSelected = Frozen(new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)));
 
-    private static string OutputGlyph(string name)
+    private static string OutputIconKey(string name)
     {
         bool Has(string word) => name.Contains(word, StringComparison.OrdinalIgnoreCase);
-        if (Has("auricular") || Has("headphone") || Has("headset") || Has("buds") || Has("cascos")) return "";
-        if (Has("hdmi") || Has("monitor") || Has("display") || Has("TV")) return "";
-        return "";
+        if (Has("auricular") || Has("headphone") || Has("headset") || Has("buds") || Has("cascos") || Has("airpod")) return "HeadphonesGeo";
+        if (Has("hdmi") || Has("monitor") || Has("display") || Has("TV")) return "MonitorGeo";
+        return "SpeakerOutGeo";
     }
 
-    private void RefreshMic()
+    private static string ShortOutputName(string name)
     {
-        bool? muted = AudioDevices.MicMuted();
+        int open = name.IndexOf(" (", StringComparison.Ordinal);
+        return open > 0 && name.EndsWith(')') ? name[..open] : name;
+    }
+
+    private void ApplyMicUi(bool? muted)
+    {
+        _micMuted = muted == true;
         MenuMicBtn.IsEnabled = muted != null;
-        MenuMicIcon.Text = muted == true ? "" : "";
-        MenuMicText.Text = muted == true ? "Silenciado" : "Micrófono";
-        MenuMicBtn.Foreground = muted == true ? new SolidColorBrush(Red) : Brushes.White;
-        MenuMicBtn.ToolTip = muted == null ? "No hay micrófono" : muted == true ? "Activar el micrófono" : "Silenciar el micrófono";
+        MenuMicIcon.Data = (Geometry)FindResource(muted == true ? "MicOffGeo" : "MicGeo");
+        MenuMicText.Text = Loc.T("Micrófono", "Microphone");
+        MenuMicSub.Text = muted == null ? Loc.T("No detectado", "Not detected") : muted == true ? Loc.T("Silenciado", "Muted") : Loc.T("Activo", "Active");
+        MenuMicBtn.Foreground = muted == true ? RedBrush : Brushes.White;
+        MenuMicBtn.ToolTip = muted == null ? Loc.T("No hay micrófono", "No microphone found") : muted == true ? Loc.T("Activar el micrófono", "Unmute microphone") : Loc.T("Silenciar el micrófono", "Mute microphone");
+        UpdateLiveIndicators();
     }
 
-    private void MenuMic_Click(object sender, RoutedEventArgs e)
+    private async void MenuMic_Click(object sender, RoutedEventArgs e)
     {
-        AudioDevices.ToggleMic();
-        RefreshMic();
+        try { await ToggleMicWithFeedbackAsync(showNotice: false); }
+        catch { }
     }
 
-    private void MenuCopy_Click(object sender, RoutedEventArgs e)
+    private async Task ToggleMicWithFeedbackAsync(bool showNotice)
     {
-        try
-        {
-            Clipboard.SetText(string.IsNullOrWhiteSpace(_artist) ? _title : $"{_title} — {_artist}");
-        }
-        catch (Exception error)
-        {
-            Log.Error("Menú: copiar la canción", error); // otra app tiene el portapapeles ocupado
-            return;
-        }
-        MenuCopyIcon.Text = "";
-        MenuCopyText.Text = "Copiado";
-        if (_copiedReset == null)
-        {
-            _copiedReset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-            _copiedReset.Tick += (_, _) => ResetCopyTile();
-        }
-        _copiedReset.Stop();
-        _copiedReset.Start();
+        bool? muted = await Task.Run(AudioDevices.ToggleMic);
+        ApplyMicUi(muted);
+        if (showNotice && muted != null)
+            ShowNotice(muted == true ? "MicOffGeo" : "MicGeo", -1, false, muted == true ? Red : Green,
+                Loc.T("Micrófono", "Microphone"), muted == true ? Loc.T("Silenciado", "Muted") : Loc.T("Activo", "Active"), 2.2);
     }
-
-    private void ResetCopyTile()
-    {
-        _copiedReset?.Stop();
-        MenuCopyIcon.Text = "";
-        MenuCopyText.Text = "Copiar";
-    }
-
-    private void MenuQuit_Click(object sender, RoutedEventArgs e) => Close();
 }

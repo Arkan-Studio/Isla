@@ -6,11 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace Isla;
 
-/// <summary>
-/// Lee el formato "Lyricsfile" de LRCLIB (YAML), que trae el momento en que empieza cada palabra.
-/// Solo entiende la parte "lines" que usa ese formato; ante algo inesperado devuelve null y la
-/// letra se muestra línea por línea como siempre.
-/// </summary>
 public static class LyricsFile
 {
     private static readonly Regex Entry = new(@"^( *)(- )?([a-z_]+):(?: (.*))?$", RegexOptions.Compiled);
@@ -37,7 +32,7 @@ public static class LyricsFile
             int indent = m.Groups[1].Length;
             bool item = m.Groups[2].Success;
             string key = m.Groups[3].Value, value = m.Groups[4].Value.Trim();
-            if (indent == 0 && !item) break; // empieza otra sección ("plain:")
+            if (indent == 0 && !item) break;
 
             if (item && indent == 0) raw.Add(new Raw());
             if (raw.Count == 0) return null;
@@ -73,8 +68,6 @@ public static class LyricsFile
             for (int k = 0; k < parts.Count; k++)
             {
                 int start = parts[k].Start!.Value;
-                // Sin final propio, la palabra dura hasta la siguiente; la última, hasta el final de
-                // la línea (con un mínimo, para que no se llene de golpe)
                 int end = parts[k].End
                     ?? (k + 1 < parts.Count ? parts[k + 1].Start!.Value
                         : Math.Min(next, Math.Max(r.End ?? 0, start + 350)));

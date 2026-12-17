@@ -1,70 +1,60 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
+using System.Globalization;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using Microsoft.Win32;
-using Windows.Media.Control;
-using Windows.Storage.Streams;
-using IAsyncOperationBool = Windows.Foundation.IAsyncOperation<bool>;
-using SD = System.Drawing;
-using WF = System.Windows.Forms;
 
 namespace Isla;
 
-using Session = GlobalSystemMediaTransportControlsSession;
-using SessionManager = GlobalSystemMediaTransportControlsSessionManager;
-using PlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus;
-
 public partial class MainWindow
 {
-    // ───────────────────────── Animaciones ─────────────────────────
-
     private void Island_MouseEnter(object sender, MouseEventArgs e)
     {
+        if (_tucked) return;
         _mouseOver = true;
         _collapseTimer.Stop();
         _peekTimer.Stop();
-        if (_tucked) SetTucked(false);
-        if (_shown && _hasMedia && S.OpenOnHover) SetExpanded(true);
+        if (_shown && _hasMedia && !Idle && S.OpenOnHover) OpenIsland();
     }
 
     private void Island_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_noticeActive && !_expanded) { EndNotice(); e.Handled = true; return; }
-        if (!_shown || _expanded || !_hasMedia) return;
+        if (!_shown || _expanded || !(_hasMedia || Idle)) return;
         _peekTimer.Stop();
-        SetExpanded(true);
+        OpenIsland();
         e.Handled = true;
+    }
+
+    private void OpenIsland()
+    {
+        if (_lyricSideShown) SetLyricsOpen(true);
+        else SetExpanded(true);
     }
 
     private void Island_MouseLeave(object sender, MouseEventArgs e)
     {
         _mouseOver = false;
         _lastActivity = Environment.TickCount64;
-        if (_lyricsOpen) return; // con la letra abierta la isla se queda fija
+        if (_lyricsOpen || CustomPickerLocked) return;
         _collapseTimer.Stop();
         _collapseTimer.Start();
     }
 
     private void Peek()
     {
-        if (_mouseOver || _lyricsOpen || !S.PeekOnTrackChange) return;
+        if (_mouseOver || _lyricsOpen || CustomPickerLocked || !S.PeekOnTrackChange) return;
         if (_tucked) SetTucked(false);
         SetExpanded(true);
         _peekTimer.Stop();
+        _peekTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, S.PeekSeconds));
         _peekTimer.Start();
     }
 
@@ -74,7 +64,11 @@ public partial class MainWindow
         bool wasExpanded = _expanded;
         _expanded = expand;
         if (expand && _volumeMiniTimer.IsEnabled) CancelVolumePill();
-        if (!expand) _lastActivity = Environment.TickCount64;
+        if (!expand)
+        {
+            _customOpen = false;
+            _lastActivity = Environment.TickCount64;
+        }
         UpdateBubble();
         double h = !expand ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
         double w = !expand ? (_noticeActive ? NoticeW : CompactW) : _lyricsOpen ? ExpandedLyricsW : ExpandedW;
@@ -83,15 +77,15 @@ public partial class MainWindow
 
         Island.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
         Island.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
-        Island.CornerRadius = new CornerRadius(expand ? ExpandedR : CompactR);
+        Island.BeginAnimation(Border.CornerRadiusProperty,
+            new CornerRadiusAnimation(new CornerRadius(expand ? ExpandedR : CompactR), dur) { EasingFunction = ease });
 
         if (expand != wasExpanded)
         {
             Fade(CompactPanel, expand || _noticeActive ? 0 : 1, expand ? 90 : 220, expand ? 0 : 160);
             Fade(ExpandedPanel, expand ? 1 : 0, expand ? 260 : 90, expand ? 140 : 0);
-            Fade(BackdropLayer, expand ? 1 : 0, expand ? 380 : 200, 0);
+            Fade(BackdropLayer, expand && !Idle ? 1 : 0, expand ? 380 : 200, 0);
         }
-        // Un aviso a la vista sigue su tiempo al abrir o cerrar la isla, solo cambia de sitio
         if (expand != wasExpanded && _noticeActive)
         {
             PlaceNotice(expand);
@@ -105,10 +99,18 @@ public partial class MainWindow
         if (!expand && wasExpanded) SetFillNow(ProgressFill.Width);
         if (!expand && wasExpanded && !_hasMedia) Dispatcher.BeginInvoke(UpdateVisibility);
 
-        if (expand && !wasExpanded) { ShowTools(false, animate: false); RefreshModes(); }
+        if (expand && !wasExpanded) { ShowView(Idle ? HomeView : PlayerView, animate: false); RefreshModes(); }
 
-        // Al abrirse, la barra aparece ya en su sitio (sin deslizarse desde donde se quedó)
         if (expand) Dispatcher.InvokeAsync(() => { UpdateProgress(animate: wasExpanded); UpdateVolumeUi(); }, DispatcherPriority.Loaded);
+    }
+
+    private void IslandInner_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double r = Math.Max(0, Island.CornerRadius.TopLeft - 1);
+        r = Math.Min(r, Math.Min(e.NewSize.Width, e.NewSize.Height) / 2);
+        var clip = new RectangleGeometry(new Rect(e.NewSize), r, r);
+        clip.Freeze();
+        IslandInner.Clip = clip;
     }
 
     private static void Fade(UIElement el, double to, int ms, int delayMs)
@@ -122,10 +124,15 @@ public partial class MainWindow
 
     private void UpdateVisibility()
     {
-        if (_fullscreen && _volumeMiniTimer.IsEnabled) { HideVolumeMini(); return; } // vuelve a entrar sin volumen
-        bool show = (_hasMedia || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen) && !_fullscreen;
+        if (_fullscreen && _volumeMiniTimer.IsEnabled) { HideVolumeMini(); return; }
+        bool show = (_hasMedia || S.AlwaysPresent || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen) && !_fullscreen;
+        ApplyIdle();
         UpdateBubble();
-        if (show == _shown) return;
+        if (show == _shown)
+        {
+            if (_shown && ShouldTuck() != _tucked) SetTucked(!_tucked);
+            return;
+        }
         _shown = show;
 
         var dur = TimeSpan.FromMilliseconds(show ? 420 : 250);
@@ -147,8 +154,6 @@ public partial class MainWindow
         }
         UpdateBubble();
     }
-
-    // ───────────────────────── Ondas (sincronizadas con el audio) ─────────────────────────
 
     private void BuildEqualizer(Panel host, double barWidth, double height)
     {
@@ -175,9 +180,9 @@ public partial class MainWindow
     {
         if (!_shown) return;
 
-        if (_lyricsOpen) SingActiveLine(); // en cada cuadro, para que el relleno avance suave
+        if (_lyricsOpen) SingActiveLine();
+        if (_lyricSideShown) UpdateLyricSideLine();
 
-        // ~30 fps es suficiente para las ondas y gasta la mitad
         long now = Environment.TickCount64;
         if (now - _lastEqTick < 32) return;
         _lastEqTick = now;
@@ -185,10 +190,10 @@ public partial class MainWindow
         bool live = _playing && _audio.IsReceiving;
         for (int b = 0; b < 4; b++)
         {
-            float target = live ? _audio.Levels[b] : 0f;
+            float target = live ? Volatile.Read(ref _audio.Levels[b]) : 0f;
             float cur = _shownLevels[b];
             float next = cur + (target - cur) * (target > cur ? 0.7f : 0.3f);
-            if (Math.Abs(next - cur) < 0.004f) continue; // sin cambio visible: no redibujar
+            if (Math.Abs(next - cur) < 0.004f) continue;
             _shownLevels[b] = next;
 
             double sy = 0.22 + 0.78 * next;
@@ -201,13 +206,9 @@ public partial class MainWindow
             UpdateLyrics();
         }
 
-        // En pausa, cuando las barras ya bajaron, se suelta el bucle
         if (!_playing && !_lyricsOpen && BarsAtRest()) UpdateRenderLoop();
     }
 
-    /// <summary>
-    /// Funde la imagen nueva sobre la anterior: cada hueco tiene dos capas que se turnan.
-    /// </summary>
     private static void CrossFade(Grid slot, Brush? brush, int ms)
     {
         var a = (Border)slot.Children[0];
@@ -223,32 +224,30 @@ public partial class MainWindow
             return;
         }
 
-        // La capa de abajo recibe la imagen nueva, sube encima y aparece poco a poco
         under.BeginAnimation(OpacityProperty, null);
         under.Opacity = 0;
         under.Background = brush;
         Panel.SetZIndex(under, 1);
         Panel.SetZIndex(top, 0);
         under.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease });
-        // La anterior se retira cuando la nueva ya cubre todo
         top.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120))
         {
             BeginTime = TimeSpan.FromMilliseconds(ms)
         });
     }
 
-    /// <summary>
-    /// Cambia un texto deslizándolo: el viejo sale hacia un lado y el nuevo entra por el otro.
-    /// Con "anterior" va al revés que con "siguiente".
-    /// </summary>
     private void FadeSwapText(TextBlock tb, string text)
     {
         if (tb.Text == text) return;
-        if (string.IsNullOrEmpty(tb.Text)) { tb.Text = text; return; }
+        if (string.IsNullOrEmpty(tb.Text))
+        {
+            tb.Text = text;
+            if (ReferenceEquals(tb, CompactTitle)) ScheduleCompactMarquee();
+            return;
+        }
 
         double dir = Environment.TickCount64 - _wentBackAt < 1500 ? -1 : 1;
-        if (tb.RenderTransform is not TranslateTransform slide || slide.IsFrozen)
-            tb.RenderTransform = slide = new TranslateTransform();
+        var slide = EnsureSlideTransform(tb);
 
         var fadeOut = new DoubleAnimation(0, TimeSpan.FromMilliseconds(140));
         fadeOut.Completed += (_, _) =>
@@ -258,18 +257,78 @@ public partial class MainWindow
             tb.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur));
             slide.BeginAnimation(TranslateTransform.XProperty,
                 new DoubleAnimation(16 * dir, 0, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            if (ReferenceEquals(tb, CompactTitle)) ScheduleCompactMarquee();
         };
         slide.BeginAnimation(TranslateTransform.XProperty,
             new DoubleAnimation(-10 * dir, TimeSpan.FromMilliseconds(140)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } });
         tb.BeginAnimation(OpacityProperty, fadeOut);
     }
 
-    // ───────── Pausa, reproducción y salto de canción ─────────
+    private static TranslateTransform EnsureSlideTransform(TextBlock tb)
+    {
+        if (tb.RenderTransform is TransformGroup { IsFrozen: false } tg && tg.Children.Count >= 1 && tg.Children[0] is TranslateTransform first)
+            return first;
+        if (tb.RenderTransform is TranslateTransform { IsFrozen: false } single)
+            return single;
+        var slide = new TranslateTransform();
+        tb.RenderTransform = slide;
+        return slide;
+    }
 
-    private long _wentBackAt = -10000;   // cuándo se pulsó "anterior"
-    private bool? _shownPlaying;         // estado que muestran el botón y la carátula (null: aún ninguno)
+    private TranslateTransform? _marqueeTransform;
 
-    /// <summary>El icono de reproducir/pausa se encoge, cambia y vuelve con un pequeño rebote.</summary>
+    private void ScheduleCompactMarquee()
+    {
+        if (_marqueeTransform != null)
+        {
+            _marqueeTransform.BeginAnimation(TranslateTransform.XProperty, null);
+            _marqueeTransform.X = 0;
+        }
+        CompactTitle.TextTrimming = TextTrimming.CharacterEllipsis;
+        string title = CompactTitle.Text;
+        if (string.IsNullOrEmpty(title)) return;
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (CompactTitle.Text != title || _expanded) return;
+            double avail = CompactTitleClip.ActualWidth;
+            if (avail <= 20) return;
+
+            var typeface = new Typeface(CompactTitle.FontFamily, FontStyles.Normal, CompactTitle.FontWeight, FontStretches.Normal);
+            var ft = new FormattedText(title, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                typeface, CompactTitle.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            double overflow = ft.Width - avail;
+            if (overflow <= 6) return;
+
+            CompactTitle.TextTrimming = TextTrimming.None;
+            if (CompactTitle.RenderTransform is not TransformGroup { IsFrozen: false } tg || tg.Children.Count < 2)
+            {
+                var slide = CompactTitle.RenderTransform is TranslateTransform { IsFrozen: false } t ? t : new TranslateTransform();
+                _marqueeTransform = new TranslateTransform();
+                tg = new TransformGroup { Children = { slide, _marqueeTransform } };
+                CompactTitle.RenderTransform = tg;
+            }
+            else _marqueeTransform = (TranslateTransform)tg.Children[1];
+
+            double scrollSec = Math.Clamp(overflow / 32.0, 1.8, 7.0);
+            var anim = new DoubleAnimationUsingKeyFrames { BeginTime = TimeSpan.FromSeconds(1.2) };
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame(-(overflow + 8), KeyTime.FromTimeSpan(TimeSpan.FromSeconds(scrollSec)),
+                new SineEase { EasingMode = EasingMode.EaseInOut }));
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(-(overflow + 8), KeyTime.FromTimeSpan(TimeSpan.FromSeconds(scrollSec + 1.2))));
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(scrollSec * 1.5 + 1.2)),
+                new CubicEase { EasingMode = EasingMode.EaseOut }));
+            anim.Completed += (_, _) =>
+            {
+                if (CompactTitle.Text == title) CompactTitle.TextTrimming = TextTrimming.CharacterEllipsis;
+            };
+            _marqueeTransform.BeginAnimation(TranslateTransform.XProperty, anim);
+        }, DispatcherPriority.Loaded);
+    }
+
+    private long _wentBackAt = -10000;
+    private bool? _shownPlaying;
+
     private void SwapPlayIcon()
     {
         if (PlayIcon.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
@@ -295,10 +354,8 @@ public partial class MainWindow
         PlayIcon.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, TimeSpan.FromMilliseconds(90)));
     }
 
-    /// <summary>Como en Apple Music: en pausa la carátula se encoge y se apaga un poco.</summary>
     private void AnimateArtForPlayback(bool playing)
     {
-        // Al cambiar de canción algunas apps avisan "en pausa" un instante: se espera antes de encoger
         var delay = TimeSpan.FromMilliseconds(playing ? 0 : 250);
         var dur = TimeSpan.FromMilliseconds(playing ? 520 : 420);
         IEasingFunction ease = playing
@@ -320,9 +377,8 @@ public partial class MainWindow
     }
 
     private DispatcherTimer? _pauseSettle;
-    private bool? _compactPlaying;       // estado que muestra la píldora compacta
+    private bool? _compactPlaying;
 
-    /// <summary>Espera un instante antes de animar, para ignorar las pausas fugaces al cambiar de canción.</summary>
     private void QueueCompactPlayback()
     {
         if (_pauseSettle == null)
@@ -334,16 +390,13 @@ public partial class MainWindow
         _pauseSettle.Start();
     }
 
-    /// <summary>
-    /// Píldora compacta: al pausar se encoge como si la apretaran, las ondas dan paso al signo de pausa
-    /// y aparece "En pausa" un momento. Al reanudar se estira y vuelven las ondas.
-    /// </summary>
     private void AnimateCompactPlayback()
     {
         bool playing = _playing;
         if (_compactPlaying == playing) return;
-        bool first = _compactPlaying == null; // al abrir Isla solo se coloca, sin aspavientos
+        bool first = _compactPlaying == null;
         _compactPlaying = playing;
+        UpdateBubble();
 
         var pop = new DoubleAnimation(playing ? 0.3 : 1, TimeSpan.FromMilliseconds(playing ? 220 : 460))
         {
@@ -354,16 +407,22 @@ public partial class MainWindow
         Fade(PauseMark, playing ? 0 : 1, 300, 0);
         Fade(EqSmall, playing ? 1 : 0, 340, playing ? 120 : 0);
 
-        // "En pausa" se queda un segundo y medio y devuelve el sitio al artista
         if (!playing && !first)
         {
-            PauseLabel.BeginAnimation(OpacityProperty, Frames((0, 0), (1, 260), (1, 1600), (0, 1900)));
+            CompactSubRow.Visibility = Visibility.Visible;
+            var pauseAnim = Frames((0, 0), (1, 260), (1, 1600), (0, 1900));
+            pauseAnim.Completed += (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(_artist)) CompactSubRow.Visibility = Visibility.Collapsed;
+            };
+            PauseLabel.BeginAnimation(OpacityProperty, pauseAnim);
             CompactArtist.BeginAnimation(OpacityProperty, Frames((0, 160), (0, 1760), (1, 2100)));
         }
         else
         {
             Fade(PauseLabel, 0, 120, 0);
             Fade(CompactArtist, 1, 200, 80);
+            CompactSubRow.Visibility = string.IsNullOrWhiteSpace(_artist) ? Visibility.Collapsed : Visibility.Visible;
         }
 
         if (first || !_shown || _expanded) return;
@@ -376,7 +435,6 @@ public partial class MainWindow
         IslandScale.BeginAnimation(ScaleTransform.ScaleYProperty, squash);
     }
 
-    /// <summary>Opacidad por tramos: cada par es (valor, milisegundo en que se alcanza).</summary>
     private static DoubleAnimationUsingKeyFrames Frames(params (double Value, int At)[] steps)
     {
         var anim = new DoubleAnimationUsingKeyFrames();
@@ -385,7 +443,6 @@ public partial class MainWindow
         return anim;
     }
 
-    /// <summary>Empujoncito de las flechas hacia donde apuntan al pulsarlas.</summary>
     private static void Nudge(UIElement button, double distance)
     {
         var move = new TranslateTransform();
@@ -412,18 +469,13 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>
-    /// Oscurece el fondo de carátula. Lo que pide Ajustes es el mínimo; con una portada clara
-    /// (blanca, gris claro) se oscurece más, para que el fondo nunca quede tan claro que la letra
-    /// en blanco y la letra en gris se confundan.
-    /// </summary>
     private void ApplyDim(int ms)
     {
         double d = Math.Clamp(S.BackdropDim, 0, 100) / 100 * 0.8;
         double top = Math.Min(1, d * 0.6), bottom = Math.Min(1, d * 1.1);
         if (S.ArtBackground && _artLight > 0)
         {
-            const double maxLight = 0.2; // brillo máximo que puede quedar detrás del texto
+            const double maxLight = 0.2;
             double need = Math.Clamp(1 - maxLight / _artLight, 0, 0.9);
             top = Math.Max(top, need * 0.85);
             bottom = Math.Max(bottom, need);
@@ -435,14 +487,13 @@ public partial class MainWindow
     private static void SetStop(GradientStop stop, Color c, int ms)
     {
         if (ms <= 0) { stop.BeginAnimation(GradientStop.ColorProperty, null); stop.Color = c; return; }
-        Color from = stop.Color; // lo que se ve ahora, aunque esté a mitad de otra animación
+        Color from = stop.Color;
         stop.BeginAnimation(GradientStop.ColorProperty, null);
-        stop.Color = c; // valor final; la animación solo dibuja el paso y luego se suelta
+        stop.Color = c;
         stop.BeginAnimation(GradientStop.ColorProperty,
             new ColorAnimation(from, c, TimeSpan.FromMilliseconds(ms)) { FillBehavior = FillBehavior.Stop });
     }
 
-    /// <summary>Brillo medio percibido de una imagen (0..1).</summary>
     private static double Lightness(BitmapSource img)
     {
         var src = new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
@@ -455,25 +506,20 @@ public partial class MainWindow
         return sum / (w * h);
     }
 
-    /// <summary>
-    /// Carátula muy difuminada para el fondo. Se calcula una vez por canción en una imagen
-    /// pequeña (se estira suave al mostrarse), así no gasta CPU mientras se mueven las ondas.
-    /// </summary>
     private static BitmapSource BlurredBackdrop(BitmapSource art)
     {
         const int size = 72;
         var visual = new DrawingVisual
         {
-            Effect = new System.Windows.Media.Effects.BlurEffect
+            Effect = new BlurEffect
             {
                 Radius = 22,
-                KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
-                RenderingBias = System.Windows.Media.Effects.RenderingBias.Quality
+                KernelType = KernelType.Gaussian,
+                RenderingBias = RenderingBias.Quality
             }
         };
         using (var dc = visual.RenderOpen())
         {
-            // Se dibuja más grande que el lienzo para que el desenfoque no deje bordes transparentes
             dc.DrawImage(art, new Rect(-24, -24, size + 48, size + 48));
         }
         var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
@@ -482,7 +528,6 @@ public partial class MainWindow
         return rtb;
     }
 
-    // Color dominante y vivo de la portada (para las ondas)
     private static Color AccentFrom(BitmapSource src)
     {
         try
@@ -516,5 +561,35 @@ public partial class MainWindow
         {
             return Colors.White;
         }
+    }
+}
+
+internal sealed class CornerRadiusAnimation : AnimationTimeline
+{
+    public CornerRadius? From { get; set; }
+    public CornerRadius To { get; set; }
+    public IEasingFunction? EasingFunction { get; set; }
+
+    public CornerRadiusAnimation() { }
+    public CornerRadiusAnimation(CornerRadius to, Duration duration) { To = to; Duration = duration; }
+
+    public override Type TargetPropertyType => typeof(CornerRadius);
+
+    protected override Freezable CreateInstanceCore() => new CornerRadiusAnimation
+    {
+        From = From, To = To, Duration = Duration, EasingFunction = EasingFunction
+    };
+
+    public override object GetCurrentValue(object defaultOriginValue, object defaultDestinationValue, AnimationClock clock)
+    {
+        var origin = From ?? (defaultOriginValue is CornerRadius cr ? cr : default);
+        double t = clock.CurrentProgress ?? 0;
+        if (EasingFunction != null) t = EasingFunction.Ease(t);
+        static double Lerp(double a, double b, double k) => Math.Max(0, a + (b - a) * k);
+        return new CornerRadius(
+            Lerp(origin.TopLeft, To.TopLeft, t),
+            Lerp(origin.TopRight, To.TopRight, t),
+            Lerp(origin.BottomRight, To.BottomRight, t),
+            Lerp(origin.BottomLeft, To.BottomLeft, t));
     }
 }

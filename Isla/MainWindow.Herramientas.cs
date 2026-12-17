@@ -11,31 +11,74 @@ namespace Isla;
 
 public partial class MainWindow
 {
-    // ───────────────────────── Opciones dentro de la píldora ─────────────────────────
-
     private readonly Stopwatch _chrono = new();
     private DispatcherTimer? _chronoTick;
 
     private bool ChronoActive => _chrono.IsRunning || _chrono.Elapsed > TimeSpan.Zero;
 
-    private FrameworkElement? _view; // la vista abierta: reproductor, opciones o menú
+    private FrameworkElement? _view;
 
-    private void ShowTools(bool show, bool animate = true) => ShowView(show ? ToolsView : PlayerView, animate);
+    private static readonly Brush TabActiveBg = Frozen(new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)));
+    private static readonly Brush TabInactiveFg = Frozen(new SolidColorBrush(Color.FromArgb(0x99, 255, 255, 255)));
 
-    /// <summary>
-    /// Cambia entre reproductor, opciones y menú: la vista que sale se desliza y se apaga, y la otra
-    /// entra desde el lado contrario. Sin animar al abrir la píldora.
-    /// </summary>
+    private bool IsSecondaryView(FrameworkElement? v) => v == ShelfView || v == ToolsView || v == MenuView;
+
+    private int ViewOrder(FrameworkElement v) => v == ShelfView ? 1 : v == ToolsView ? 2 : v == MenuView ? 3 : 0;
+
+    private void UpdateTabBar()
+    {
+        bool secondary = IsSecondaryView(_view);
+        SecondaryPanel.Visibility = secondary ? Visibility.Visible : Visibility.Collapsed;
+        SecondaryPanel.IsHitTestVisible = secondary;
+
+        bool shelf = _view == ShelfView;
+        bool tools = _view == ToolsView;
+        bool audio = _view == MenuView;
+
+        TabShelfBtn.Background = shelf ? TabActiveBg : Brushes.Transparent;
+        TabShelfBtn.Foreground = shelf ? Brushes.White : TabInactiveFg;
+        TabToolsBtn.Background = tools ? TabActiveBg : Brushes.Transparent;
+        TabToolsBtn.Foreground = tools ? Brushes.White : TabInactiveFg;
+        TabAudioBtn.Background = audio ? TabActiveBg : Brushes.Transparent;
+        TabAudioBtn.Foreground = audio ? Brushes.White : TabInactiveFg;
+    }
+
+    private void SecondaryBack_Click(object sender, RoutedEventArgs e) =>
+        ShowView(Idle ? HomeView : PlayerView);
+
+    private void TabShelf_Click(object sender, RoutedEventArgs e)
+    {
+        SetLyricsOpen(false);
+        ShowView(ShelfView);
+    }
+
+    private void TabTools_Click(object sender, RoutedEventArgs e)
+    {
+        SetLyricsOpen(false);
+        _customOpen = false;
+        ShowView(ToolsView);
+    }
+
+    private void AudioMenu_Click(object sender, RoutedEventArgs e)
+    {
+        SetLyricsOpen(false);
+        RefreshMenu();
+        ShowView(MenuView);
+    }
+
     private void ShowView(FrameworkElement enter, bool animate = true)
     {
         var leave = _view ?? PlayerView;
+        if (enter != ToolsView) _customOpen = false;
         _view = enter;
+        UpdateTabBar();
         if (enter == ToolsView) UpdateTools();
-        // Con el reproductor oculto sus barras no se miden: se ponen al día al volver
+        if (enter == HomeView) UpdateHome();
+        if (enter == ShelfView) RenderShelf();
         if (enter == PlayerView && leave != PlayerView)
             Dispatcher.InvokeAsync(() => { UpdateProgress(animate: false); UpdateVolumeUi(); }, DispatcherPriority.Loaded);
 
-        foreach (var view in new FrameworkElement[] { PlayerView, ToolsView, MenuView })
+        foreach (var view in new FrameworkElement[] { PlayerView, HomeView, ToolsView, MenuView, ShelfView })
         {
             view.IsHitTestVisible = view == enter;
             if (animate && (view == enter || view == leave)) continue;
@@ -48,7 +91,9 @@ public partial class MainWindow
         }
         if (!animate || enter == leave) return;
 
-        double dir = enter == PlayerView ? -1 : 1;
+        if (IsSecondaryView(leave) && !IsSecondaryView(enter)) SecondaryPanel.Visibility = Visibility.Visible;
+
+        double dir = ViewOrder(enter) >= ViewOrder(leave) ? 1 : -1;
         var slideIn = Slide(enter);
         var slideOut = Slide(leave);
 
@@ -64,7 +109,8 @@ public partial class MainWindow
         var fadeOut = new DoubleAnimation(0, TimeSpan.FromMilliseconds(150));
         fadeOut.Completed += (_, _) =>
         {
-            if (_view != leave) leave.Visibility = Visibility.Collapsed; // salvo que ya se haya vuelto atrás
+            if (_view != leave) leave.Visibility = Visibility.Collapsed;
+            if (!IsSecondaryView(_view)) SecondaryPanel.Visibility = Visibility.Collapsed;
         };
         leave.BeginAnimation(OpacityProperty, fadeOut);
         slideOut.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-36 * dir, TimeSpan.FromMilliseconds(170))
@@ -88,9 +134,7 @@ public partial class MainWindow
         return created;
     }
 
-    // ───────── Menú de la burbuja (temporizador y cronómetro) ─────────
-
-    private const double BubbleMenuW = 250;
+    private const double BubbleMenuW = 264;
     private bool _bubbleMenuOpen;
     private DispatcherTimer? _bubbleMenuLeave;
 
@@ -121,39 +165,42 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>El menú cuelga de la burbuja sin salirse de la ventana.</summary>
     private void PlaceBubbleMenu(bool beside)
     {
-        double sc = S.Scale, gap = 8, bw = TimerBubble.Width;
+        double sc = S.Scale, gap = 8, bw = TimerBubbleWidth;
         BubbleMenuZoom.ScaleX = BubbleMenuZoom.ScaleY = sc;
         double top = 6 + (CompactH + 6) * sc;
-        double side = Math.Max(0, 12 + ((beside ? CompactW + gap : 0) + bw - BubbleMenuW) * sc);
-        // Centrada: el borde derecho del menú coincide con el de la burbuja
+        double side = Math.Max(0, 12 + ((beside ? (CompactW + gap) * (_lyricSideShown ? 2 : 1) : 0) + bw - BubbleMenuW) * sc);
         double shift = beside ? (CompactW / 2 + gap + bw - BubbleMenuW / 2) * sc : 0;
         BubbleMenu.HorizontalAlignment = TimerBubble.HorizontalAlignment;
         BubbleMenu.Margin = S.Position switch
         {
             "Left" => new Thickness(side, top, 0, 0),
             "Right" => new Thickness(0, top, side, 0),
+            _ when _lyricsSide => new Thickness(0, top, 2 * (shift - _islandShift), 0),
             _ => new Thickness(2 * shift, top, 0, 0),
         };
     }
 
     private void UpdateBubbleMenu()
     {
-        bool timing = _timerEnd != null;
+        bool timing = TimerRunning;
         MenuTimerRow.Visibility = timing ? Visibility.Visible : Visibility.Collapsed;
         MenuChronoRow.Visibility = ChronoActive ? Visibility.Visible : Visibility.Collapsed;
         MenuSeparator.Visibility = timing && ChronoActive ? Visibility.Visible : Visibility.Collapsed;
-        if (timing) MenuTimerText.Text = FormatTimer(_timerEnd!.Value - DateTime.Now);
+        if (timing)
+        {
+            MenuTimerText.Text = FormatTimer(TimerRemaining());
+            MenuTimerPauseIcon.Data = (Geometry)FindResource(TimerPaused ? "PlayGeo" : "PauseGeo");
+            MenuTimerPauseBtn.ToolTip = TimerPaused ? Loc.T("Reanudar", "Resume") : Loc.T("Pausar", "Pause");
+        }
         MenuChronoText.Text = FormatChrono(_chrono.Elapsed);
         MenuChronoIcon.Data = (Geometry)FindResource(_chrono.IsRunning ? "PauseGeo" : "PlayGeo");
-        MenuChronoToggle.ToolTip = _chrono.IsRunning ? "Pausar" : "Seguir";
+        MenuChronoToggle.ToolTip = _chrono.IsRunning ? Loc.T("Pausar", "Pause") : Loc.T("Seguir", "Resume");
     }
 
     private void BubbleArea_MouseEnter(object sender, MouseEventArgs e) => _bubbleMenuLeave?.Stop();
 
-    /// <summary>La isla nunca toma el foco, así que el menú se cierra al alejar el ratón.</summary>
     private void BubbleArea_MouseLeave(object sender, MouseEventArgs e)
     {
         if (!_bubbleMenuOpen) return;
@@ -168,15 +215,6 @@ public partial class MainWindow
 
     private void TimerAdd5_Click(object sender, RoutedEventArgs e) => AddToTimer(TimeSpan.FromMinutes(5));
 
-    private void Tools_Click(object sender, RoutedEventArgs e)
-    {
-        SetLyricsOpen(false);
-        _customOpen = false;
-        ShowTools(true);
-    }
-
-    private void ToolsBack_Click(object sender, RoutedEventArgs e) => ShowTools(false);
-
     private void ToolsSettings_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
     private void Tuck_Click(object sender, RoutedEventArgs e)
@@ -185,47 +223,55 @@ public partial class MainWindow
         _collapseTimer.Stop();
         _peekTimer.Stop();
         _mouseOver = false;
-        SetExpanded(false);
         _tuckedByUser = true;
+        SetExpanded(false);
         SetTucked(true);
+        e.Handled = true;
     }
 
     private void UpdateTools()
     {
-        bool timing = _timerEnd != null;
+        bool timing = TimerRunning;
         if (timing) _customOpen = false;
         TimerChoices.Visibility = timing ? Visibility.Collapsed : Visibility.Visible;
         TimerPickerView.Visibility = _customOpen ? Visibility.Visible : Visibility.Collapsed;
         ToolsMain.Visibility = _customOpen ? Visibility.Collapsed : Visibility.Visible;
         TimerActive.Visibility = timing ? Visibility.Visible : Visibility.Collapsed;
-        if (timing) ToolsTimerText.Text = FormatTimer(_timerEnd!.Value - DateTime.Now);
+        if (timing)
+        {
+            ToolsTimerText.Text = FormatTimer(TimerRemaining());
+            TimerPauseBtn.Content = TimerPaused ? Loc.T("Seguir", "Resume") : Loc.T("Pausar", "Pause");
+        }
 
         var t = _chrono.Elapsed;
         ChronoText.Text = $"{FormatChrono(t)},{t.Milliseconds / 100}";
-        ChronoStartBtn.Content = _chrono.IsRunning ? "Pausar" : ChronoActive ? "Seguir" : "Iniciar";
+        ChronoStartBtn.Content = _chrono.IsRunning ? Loc.T("Pausar", "Pause") : ChronoActive ? Loc.T("Seguir", "Resume") : Loc.T("Iniciar", "Start");
+        AwakeBtn.Foreground = _keepAwake ? ModeOn : Brushes.White;
     }
 
-    private static string FormatChrono(TimeSpan t) =>
+    internal static string FormatChrono(TimeSpan t) =>
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
     private void TimerChoice_Click(object sender, RoutedEventArgs e)
     {
-        StartTimer(TimeSpan.FromMinutes(int.Parse((string)((Button)sender).Tag)), announce: false);
-        UpdateTools();
+        StartTimerAndDeploy(TimeSpan.FromMinutes(int.Parse((string)((Button)sender).Tag)));
     }
 
-    // Duración personalizada: la isla no toma el teclado, así que se elige girando tres ruedas
     private bool _customOpen, _wheelsReady;
+
+    private bool CustomPickerLocked => _expanded && _view == ToolsView && _customOpen;
 
     private TimeSpan CustomDuration => new(HoursWheel.Value, MinutesWheel.Value, SecondsWheel.Value);
 
     private void TimerCustomOpen_Click(object sender, RoutedEventArgs e)
     {
-        if (!_wheelsReady) // la primera vez propone 15 minutos; luego recuerda lo último
+        if (!_wheelsReady)
         {
             _wheelsReady = true;
             MinutesWheel.Value = 15;
         }
+        _collapseTimer.Stop();
+        _peekTimer.Stop();
         _customOpen = true;
         UpdateTools();
     }
@@ -234,20 +280,35 @@ public partial class MainWindow
     {
         _customOpen = false;
         UpdateTools();
+        if (!_mouseOver)
+        {
+            _collapseTimer.Stop();
+            _collapseTimer.Start();
+        }
     }
 
     private void TimerWheel_ValueChanged(object? sender, EventArgs e) =>
         TimerCustomStartBtn.IsEnabled = HoursWheel?.Value + MinutesWheel?.Value + SecondsWheel?.Value > 0;
 
-    /// <summary>La rueda del ratón entre columnas no debe cambiar el volumen.</summary>
     private void TimerPicker_MouseWheel(object sender, MouseWheelEventArgs e) => e.Handled = true;
 
     private void TimerCustomStart_Click(object sender, RoutedEventArgs e)
     {
         _customOpen = false;
-        StartTimer(CustomDuration, announce: false);
-        UpdateTools();
+        StartTimerAndDeploy(CustomDuration);
     }
+
+    private void StartTimerAndDeploy(TimeSpan duration)
+    {
+        StartTimer(duration, announce: false);
+        _mouseOver = false;
+        _collapseTimer.Stop();
+        _peekTimer.Stop();
+        _lastActivity = Environment.TickCount64;
+        SetExpanded(false);
+    }
+
+    private void TimerPause_Click(object sender, RoutedEventArgs e) => ToggleTimerPause();
 
     private void TimerAdd_Click(object sender, RoutedEventArgs e) => AddToTimer(TimeSpan.FromMinutes(1));
 
@@ -282,15 +343,18 @@ public partial class MainWindow
         UpdateBubble();
     }
 
-    /// <summary>La burbuja muestra el temporizador; si no hay, el cronómetro.</summary>
     private void RefreshBubbleText()
     {
-        bool timing = _timerEnd != null;
-        string text = timing ? FormatTimer(_timerEnd!.Value - DateTime.Now) : FormatChrono(_chrono.Elapsed);
+        bool timing = TimerRunning;
+        string text = timing ? FormatTimer(TimerRemaining()) : FormatChrono(_chrono.Elapsed);
         if (TimerText.Text != text) TimerText.Text = text;
-        var color = timing ? Orange : Colors.White;
-        if (((SolidColorBrush)TimerText.Foreground).Color != color)
-            TimerText.Foreground = BubbleGlyph.Foreground = new SolidColorBrush(color);
+        BubbleGlyph.Data = (Geometry)FindResource(timing && TimerPaused ? "PauseGeo" : "TimerGeo");
+        var brush = timing ? OrangeBrush : Brushes.White;
+        if (!ReferenceEquals(TimerText.Foreground, brush))
+        {
+            TimerText.Foreground = brush;
+            BubbleGlyph.Stroke = brush;
+        }
         if (_bubbleMenuOpen) UpdateBubbleMenu();
     }
 }

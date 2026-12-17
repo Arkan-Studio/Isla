@@ -4,24 +4,26 @@ using System.Runtime.InteropServices;
 
 namespace Isla;
 
-/// <summary>
-/// Oculta el medidor de volumen de Windows 10 (el recuadro de arriba a la izquierda) minimizando
-/// su ventana, que es del Explorador. No cambia nada del sistema: al restaurarla, o al reiniciar
-/// el Explorador, todo queda como antes.
-/// </summary>
 internal static class WindowsVolumeFlyout
 {
     private const int SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7;
 
+    public static bool IsSupported => Environment.OSVersion.Version.Build < 22000;
+
     private static IntPtr _hidden;
+    private static long _lastScan;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string? title);
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
 
-    public static void Hide()
+    public static void Hide(bool forceScan = false)
     {
+        if (!IsSupported) return;
         if (_hidden != IntPtr.Zero && IsWindow(_hidden) && Native.IsIconic(_hidden)) return;
+        long now = Environment.TickCount64;
+        if (!forceScan && now - _lastScan < 5000) return;
+        _lastScan = now;
         var window = Find();
         if (window == IntPtr.Zero) return;
         Native.ShowWindow(window, SW_SHOWMINNOACTIVE);
@@ -47,7 +49,7 @@ internal static class WindowsVolumeFlyout
                 using var owner = Process.GetProcessById((int)id);
                 if (owner.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase)) return window;
             }
-            catch (ArgumentException) { } // el proceso ya no existe
+            catch (ArgumentException) { }
         }
         return IntPtr.Zero;
     }

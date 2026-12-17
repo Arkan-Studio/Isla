@@ -7,14 +7,8 @@ using System.Windows.Automation;
 
 namespace Isla;
 
-/// <summary>
-/// Cuando el audio viene de un navegador, Windows solo dice "Chrome". Aquí se averigua la página
-/// (YouTube, Netflix…) leyendo los nombres de las pestañas y la barra de direcciones mediante la
-/// accesibilidad de Windows. Todo se queda en este equipo.
-/// </summary>
 internal static class BrowserSite
 {
-    // Dominio → nombre. Los más concretos van primero (music.youtube.com antes que youtube.com)
     private static readonly (string Host, string Name)[] Sites =
     {
         ("music.youtube.com", "YouTube Music"), ("youtube.com", "YouTube"), ("youtu.be", "YouTube"),
@@ -27,13 +21,23 @@ internal static class BrowserSite
         ("bandcamp.com", "Bandcamp"), ("vimeo.com", "Vimeo"), ("dailymotion.com", "Dailymotion"),
     };
 
-    // Así marca el navegador la pestaña que está sonando
+    private static readonly (string Name, Regex Pattern)[] SiteTabPatterns = Sites
+        .Select(s => s.Name)
+        .Distinct()
+        .Where(n => n is not ("X" or "Max"))
+        .OrderByDescending(n => n.Length)
+        .Select(n => (n, new Regex(@"(^|[-|–—•·]\s+)" + Regex.Escape(n) + @"(?=$|\s*:|\s+[-|–—])",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled)))
+        .ToArray();
+
     private static readonly string[] AudioMarks =
         { "reproducción de audio", "reproduciendo audio", "audio playing", "playing audio" };
 
+    private static readonly string[] StateMarks =
+        { "reproducción de audio", "reproduciendo audio", "audio playing", "playing audio", "uso de memoria", "memory usage" };
+
     private sealed record Tab(string Name, string? Host);
 
-    /// <summary>Nombre del proceso si la app de origen es un navegador; si no, null.</summary>
     private static string? BrowserProcess(string aumid)
     {
         string id = aumid.ToLowerInvariant();
@@ -41,14 +45,107 @@ internal static class BrowserSite
         if (id.Contains("chrome")) return "chrome";
         if (id.Contains("brave")) return "brave";
         if (id.Contains("opera")) return "opera";
-        // Firefox se identifica con un código en vez de su nombre
+        if (id.Contains("vivaldi")) return "vivaldi";
+        if (id.Contains("arc")) return "Arc";
+        if (id.Contains("zen")) return "zen";
         if (id.Contains("firefox") || id == "308046b0af4a39cb") return "firefox";
         return null;
     }
 
+    internal enum SiteCategory { Unknown, Music, YouTube, Video }
+
+    private static readonly HashSet<string> MusicSites = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "YouTube Music", "Spotify", "Apple Music", "SoundCloud", "Amazon Music", "Deezer", "TIDAL", "Bandcamp"
+    };
+
+    private static readonly HashSet<string> VideoSites = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Prime Video", "Netflix", "Disney+", "Max", "Crunchyroll", "Twitch", "Kick",
+        "TikTok", "Instagram", "Facebook", "X", "WhatsApp", "Vimeo", "Dailymotion"
+    };
+
+    private static readonly string[] VideoAppIds =
+    {
+        "netflix", "primevideo", "disney", "hbomax", "crunchyroll", "tiktok", "twitch"
+    };
+
+    private static readonly Regex MusicKeywordPattern = new(
+        @"\b(official\s*(music\s*)?(video|audio|lyric|visualizer)|lyric\s*video|lyrics|letra|video\s*oficial|audio\s*oficial|music\s*video|visualizer|feat\.?|ft\.?|remix|acoustic|acústico|unplugged|cover|live\s*session|bzrp|tiny\s*desk|colors\s*show|remaster(ed)?|sped\s*up|slowed|prod\.?)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex NonMusicKeywordPattern = new(
+        @"\b(podcast|tutorial|review|reseña|unboxing|gameplay|walkthrough|vlog|reacci[oó]n|react(s|ing)?|noticias|news|tr[aá]iler|resumen|explicado|episodio|episode|cap[ií]tulo|directo|stream|parte\s*\d+|part\s*\d+|ep\.?\s*\d+|#\d+)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    internal static SiteCategory CategoryOfSite(string? siteName)
+    {
+        if (string.IsNullOrWhiteSpace(siteName)) return SiteCategory.Unknown;
+        if (string.Equals(siteName, "YouTube", StringComparison.OrdinalIgnoreCase)) return SiteCategory.YouTube;
+        if (MusicSites.Contains(siteName)) return SiteCategory.Music;
+        if (VideoSites.Contains(siteName)) return SiteCategory.Video;
+        return SiteCategory.Unknown;
+    }
+
+    internal static bool IsVideoApp(string aumid)
+    {
+        if (string.IsNullOrWhiteSpace(aumid)) return false;
+        string id = MainWindow.NormalizeAppId(aumid);
+        return VideoAppIds.Any(v => id.Contains(v, StringComparison.Ordinal));
+    }
+
+    internal static bool LooksLikeYouTubeMusic(string title, string artist, double durationSeconds)
+    {
+        if (durationSeconds > 12 * 60) return false;
+        if (string.IsNullOrWhiteSpace(title)) return false;
+
+        string ch = artist.Trim();
+        if (ch.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase) ||
+            ch.EndsWith("VEVO", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (NonMusicKeywordPattern.IsMatch(title)) return false;
+        if (MusicKeywordPattern.IsMatch(title)) return true;
+
+        bool hasDash = title.Contains(" - ", StringComparison.Ordinal) ||
+                       title.Contains(" – ", StringComparison.Ordinal) ||
+                       title.Contains(" — ", StringComparison.Ordinal);
+        return hasDash && (durationSeconds <= 0 || durationSeconds <= 8 * 60);
+    }
+
+    internal static bool ShouldIgnoreMedia(string aumid, string? siteName, string title, string artist,
+        double durationSeconds, bool ignoreVideoPlatforms, string youtubeMode)
+    {
+        if (ignoreVideoPlatforms)
+        {
+            if (IsVideoApp(aumid)) return true;
+            if (CategoryOfSite(siteName) == SiteCategory.Video) return true;
+        }
+
+        if (CategoryOfSite(siteName) == SiteCategory.YouTube)
+        {
+            return youtubeMode switch
+            {
+                "Ignore" => true,
+                "MusicOnly" => !LooksLikeYouTubeMusic(title, artist, durationSeconds),
+                _ => false,
+            };
+        }
+
+        return false;
+    }
+
     public static bool IsBrowser(string aumid) => BrowserProcess(aumid) != null;
 
-    /// <summary>La página que reproduce <paramref name="title"/>, o null si no se puede saber.</summary>
+    internal static string? UrlForSite(string? siteName)
+    {
+        if (string.IsNullOrWhiteSpace(siteName)) return null;
+        foreach (var (host, name) in Sites)
+            if (string.Equals(name, siteName, StringComparison.OrdinalIgnoreCase))
+                return "https://" + host;
+        return null;
+    }
+
     public static string? Detect(string aumid, string title)
     {
         string? browser = BrowserProcess(aumid);
@@ -57,14 +154,12 @@ internal static class BrowserSite
         {
             var tabs = ReadTabs(browser);
 
-            // 1) La pestaña que lleva el título de lo que suena (mejor si además está marcada con audio)
             var match = title.Length >= 3
                 ? tabs.Where(t => t.Name.Contains(title, StringComparison.OrdinalIgnoreCase))
                       .OrderByDescending(HasAudio).ThenByDescending(t => t.Host != null)
                       .FirstOrDefault()
                 : null;
 
-            // 2) Si ninguna lo lleva, la única que está sonando
             if (match == null)
             {
                 var sounding = tabs.Where(HasAudio).ToList();
@@ -80,25 +175,18 @@ internal static class BrowserSite
     private static bool HasAudio(Tab t) =>
         AudioMarks.Any(m => t.Name.Contains(m, StringComparison.OrdinalIgnoreCase));
 
-    private static string? FromHost(string host)
+    internal static string? FromHost(string host)
     {
         foreach (var (h, name) in Sites)
             if (host == h || host.EndsWith("." + h)) return name;
-        return host.StartsWith("www.") ? host[4..] : host; // página desconocida: su dirección
+        return host.StartsWith("www.") ? host[4..] : host;
     }
 
-    /// <summary>Pestañas en segundo plano: solo hay el nombre ("Vídeo - YouTube: reproducción de audio").</summary>
-    private static string? FromTabName(string tabName, string title)
+    internal static string? FromTabName(string tabName, string title)
     {
-        // Se quita el título para no confundirse con un vídeo que hable de otra página
         string rest = title.Length >= 3 ? tabName.Replace(title, " ", StringComparison.OrdinalIgnoreCase) : tabName;
-        foreach (var name in Sites.Select(s => s.Name).Distinct().OrderByDescending(n => n.Length))
-        {
-            if (name is "X" or "Max") continue; // demasiado cortos para fiarse del nombre
-            if (Regex.IsMatch(rest, @"(^|[-|–—•·]\s+)" + Regex.Escape(name) + @"(?=$|\s*:|\s+[-|–—])",
-                    RegexOptions.IgnoreCase))
-                return name;
-        }
+        foreach (var (name, pattern) in SiteTabPatterns)
+            if (pattern.IsMatch(rest)) return name;
         return null;
     }
 
@@ -123,8 +211,6 @@ internal static class BrowserSite
                 string? host = null;
                 Walk(w, 0, names, ref host);
 
-                // El título de la ventana es el de la pestaña activa: a ella pertenece la dirección.
-                // (A pantalla completa no hay pestañas y solo queda este título.)
                 string window = w.Current.Name ?? "";
                 var active = names.Where(n => window.StartsWith(StripState(n), StringComparison.Ordinal))
                                   .OrderByDescending(n => StripState(n).Length)
@@ -134,15 +220,14 @@ internal static class BrowserSite
                 if (active == null && window.Length > 0)
                     tabs.Add(new Tab(window, host));
             }
-            catch { } // la ventana se cerró mientras se leía
+            catch { }
         }
         return tabs;
     }
 
-    /// <summary>Quita lo que el navegador añade al nombre de la pestaña (audio, memoria…).</summary>
-    private static string StripState(string tabName)
+    internal static string StripState(string tabName)
     {
-        foreach (var mark in AudioMarks.Concat(new[] { "uso de memoria", "memory usage" }))
+        foreach (var mark in StateMarks)
         {
             int i = tabName.IndexOf(mark, StringComparison.OrdinalIgnoreCase);
             if (i > 0) tabName = tabName[..i].TrimEnd(' ', ':', '-', '–');
@@ -150,7 +235,6 @@ internal static class BrowserSite
         return tabName;
     }
 
-    /// <summary>Recorre los controles de la ventana sin entrar en el contenido de las páginas.</summary>
     private static void Walk(AutomationElement el, int depth, List<string> tabs, ref string? host)
     {
         if (depth > 14) return;
@@ -174,8 +258,7 @@ internal static class BrowserSite
         }
     }
 
-    /// <summary>La barra muestra la dirección sin "https://"; si es una búsqueda a medio escribir, null.</summary>
-    private static string? HostOf(string address)
+    internal static string? HostOf(string address)
     {
         if (string.IsNullOrWhiteSpace(address) || address.Contains(' ')) return null;
         if (!address.Contains("://")) address = "https://" + address;

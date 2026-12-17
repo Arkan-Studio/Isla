@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-        <!-- SF Pro original de Apple, un archivo por grosor. Se carga por ruta porque hay otra copia
-             convertida instalada (con letras mal dibujadas) que Windows elegiría por nombre.
-             Si faltan los archivos, se usa Segoe UI. -->
-        <FontFamily x:Key="SFRegular">file:///C:/Windows/Fonts/SF-Pro-Text-Regular.otf#SF Pro Text, Segoe UI Variable Text, Segoe UI</FontFamily>
-        <FontFamily x:Key="SFSemibold">file:///C:/Windows/Fonts/SF-Pro-Text-Semibold.otf#SF Pro Text, Segoe UI Variable Text, Segoe UI</FontFamily>
-        <FontFamily x:Key="SFBold">file:///C:/Windows/Fonts/SF-Pro-Text-Bold.otf#SF Pro Text, Segoe UI Variable Text, Segoe UI</FontFamily>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="DesignTokens.xaml"/>
+                <ResourceDictionary Source="Strings.es.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

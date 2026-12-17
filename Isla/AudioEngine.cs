@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Dsp;
@@ -7,23 +8,22 @@ using NAudio.Wave;
 
 namespace Isla;
 
-/// <summary>
-/// Escucha lo que suena por la salida de audio (WASAPI loopback) para mover las ondas
-/// al ritmo real de la música, y controla el volumen del sistema.
-/// Debe crearse y reiniciarse desde el hilo de la interfaz.
-/// </summary>
 public sealed class AudioEngine : IDisposable, IMMNotificationClient
 {
-    private const int FftBits = 11;               // 2048 muestras
+    private const int FftBits = 11;
     private const int FftSize = 1 << FftBits;
+    private const int FftMask = FftSize - 1;
     private const int Hop = FftSize / 4;
+    private static readonly Guid IeeeFloatSubFormat = new("00000003-0000-0010-8000-00aa00389b71");
 
-    // Bandas de frecuencia de cada barra (Hz): graves, medios-graves, medios, agudos
     private static readonly (double Lo, double Hi)[] Bands = { (40, 200), (200, 800), (800, 3000), (3000, 12000) };
 
     private readonly MMDeviceEnumerator _enumerator = new();
+    private readonly object _dataGate = new();
     private MMDevice? _device;
     private WasapiLoopbackCapture? _capture;
+    private WaveFormat? _waveFormat;
+    private volatile bool _stopping;
 
     private readonly float[] _ring = new float[FftSize];
     private int _ringPos, _sinceLast;
@@ -31,15 +31,16 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
     private readonly float[] _window = new float[FftSize];
     private readonly double[] _peakDb = { -40, -40, -40, -40 };
 
-    /// <summary>Nivel actual de cada banda (0..1), escrito desde el hilo de captura.</summary>
     public readonly float[] Levels = new float[4];
 
-    private long _lastData;
-    public bool IsReceiving => Environment.TickCount64 - _lastData < 250;
+    public string CurrentDeviceName { get; private set; } = "";
 
-    public event Action<float, bool>? VolumeChanged;   // (volumen 0..1, silenciado)
-    public event Action? DefaultDeviceChanged;         // hay que llamar a Restart() desde la UI
-    public event Action? CaptureFailed;                // la captura se cortó o no arrancó: reintentar
+    private long _lastData;
+    public bool IsReceiving => Environment.TickCount64 - Volatile.Read(ref _lastData) < 250;
+
+    public event Action<float, bool>? VolumeChanged;
+    public event Action? DefaultDeviceChanged;
+    public event Action? CaptureFailed;
 
     public AudioEngine()
     {
@@ -58,16 +59,26 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
         Stop();
         try
         {
+            _stopping = false;
             _device = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            CurrentDeviceName = _device.FriendlyName ?? "";
             _device.AudioEndpointVolume.OnVolumeNotification += OnVolumeNotification;
             _capture = new WasapiLoopbackCapture(_device);
+            _waveFormat = _capture.WaveFormat;
             _capture.DataAvailable += OnData;
             _capture.RecordingStopped += OnRecordingStopped;
             _capture.StartRecording();
         }
         catch (Exception error)
         {
-            // Sin dispositivo de salida las ondas quedan quietas; si hay uno, se vuelve a intentar
+            if (_capture != null)
+            {
+                _capture.DataAvailable -= OnData;
+                _capture.RecordingStopped -= OnRecordingStopped;
+                try { _capture.Dispose(); } catch { }
+                _capture = null;
+                _waveFormat = null;
+            }
             Log.Error("Audio: iniciar la captura", error);
             if (_device != null) CaptureFailed?.Invoke();
         }
@@ -76,13 +87,18 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
 
     private void Stop()
     {
+        _stopping = true;
         if (_capture != null)
         {
             _capture.DataAvailable -= OnData;
-            _capture.RecordingStopped -= OnRecordingStopped; // parada pedida: no es un fallo
+            _capture.RecordingStopped -= OnRecordingStopped;
             try { _capture.StopRecording(); } catch { }
-            _capture.Dispose();
-            _capture = null;
+            lock (_dataGate)
+            {
+                _capture.Dispose();
+                _capture = null;
+                _waveFormat = null;
+            }
         }
         if (_device != null)
         {
@@ -90,17 +106,23 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
             _device.Dispose();
             _device = null;
         }
-        Array.Clear(Levels);
+        lock (_dataGate)
+        {
+            Array.Clear(_ring);
+            _ringPos = 0;
+            _sinceLast = 0;
+            for (int i = 0; i < _peakDb.Length; i++) _peakDb[i] = -40;
+            for (int i = 0; i < Levels.Length; i++) Volatile.Write(ref Levels[i], 0f);
+            Volatile.Write(ref _lastData, 0L);
+        }
     }
 
     private void OnRecordingStopped(object? sender, StoppedEventArgs e)
     {
-        if (!ReferenceEquals(sender, _capture)) return; // aviso de una captura ya reemplazada
+        if (_stopping || !ReferenceEquals(sender, _capture)) return;
         if (e.Exception != null) Log.Error("Audio: la captura se cortó", e.Exception);
         CaptureFailed?.Invoke();
     }
-
-    // ───────── Volumen ─────────
 
     public float Volume
     {
@@ -116,42 +138,44 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
 
     private void OnVolumeNotification(AudioVolumeNotificationData d) => VolumeChanged?.Invoke(d.MasterVolume, d.Muted);
 
-    // ───────── Análisis del audio ─────────
-
     private void OnData(object? sender, WaveInEventArgs e)
     {
-        var cap = _capture;
-        if (cap == null) return;
-        var fmt = cap.WaveFormat;
-        int ch = fmt.Channels;
-        int bps = fmt.BitsPerSample / 8;
-        int frame = bps * ch;
-        bool isFloat = fmt.Encoding == WaveFormatEncoding.IeeeFloat || (fmt.Encoding == WaveFormatEncoding.Extensible && fmt.BitsPerSample == 32);
-        if (frame == 0) return;
+        if (_stopping) return;
+        lock (_dataGate)
+        {
+            if (_stopping || !ReferenceEquals(sender, _capture) || _waveFormat is not { } fmt) return;
+            int ch = fmt.Channels;
+            int bps = fmt.BitsPerSample / 8;
+            int frame = bps * ch;
+            bool isFloat = fmt.Encoding == WaveFormatEncoding.IeeeFloat ||
+                           (fmt is WaveFormatExtensible ext && ext.SubFormat == IeeeFloatSubFormat) ||
+                           (fmt.Encoding == WaveFormatEncoding.Extensible && fmt is not WaveFormatExtensible && fmt.BitsPerSample == 32);
+            if (frame == 0) return;
 
-        int frames = e.BytesRecorded / frame;
-        var bytes = e.Buffer.AsSpan(0, frames * frame);
-        if (isFloat)
-        {
-            var samples = MemoryMarshal.Cast<byte, float>(bytes);
-            for (int f = 0, i = 0; f < frames; f++, i += ch)
+            int frames = e.BytesRecorded / frame;
+            var bytes = e.Buffer.AsSpan(0, frames * frame);
+            if (isFloat)
             {
-                float sum = 0;
-                for (int c = 0; c < ch; c++) sum += samples[i + c];
-                Push(sum / ch, fmt.SampleRate);
+                var samples = MemoryMarshal.Cast<byte, float>(bytes);
+                for (int f = 0, i = 0; f < frames; f++, i += ch)
+                {
+                    float sum = 0;
+                    for (int c = 0; c < ch; c++) sum += samples[i + c];
+                    Push(sum / ch, fmt.SampleRate);
+                }
             }
-        }
-        else if (bps == 2)
-        {
-            var samples = MemoryMarshal.Cast<byte, short>(bytes);
-            for (int f = 0, i = 0; f < frames; f++, i += ch)
+            else if (bps == 2)
             {
-                float sum = 0;
-                for (int c = 0; c < ch; c++) sum += samples[i + c];
-                Push(sum / (ch * 32768f), fmt.SampleRate);
+                var samples = MemoryMarshal.Cast<byte, short>(bytes);
+                for (int f = 0, i = 0; f < frames; f++, i += ch)
+                {
+                    float sum = 0;
+                    for (int c = 0; c < ch; c++) sum += samples[i + c];
+                    Push(sum / (ch * 32768f), fmt.SampleRate);
+                }
             }
+            Volatile.Write(ref _lastData, Environment.TickCount64);
         }
-        _lastData = Environment.TickCount64;
     }
 
     private void Push(float sample, int sampleRate)
@@ -169,7 +193,7 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
     {
         for (int i = 0; i < FftSize; i++)
         {
-            _fft[i].X = _ring[(_ringPos + i) % FftSize] * _window[i];
+            _fft[i].X = _ring[(_ringPos + i) & FftMask] * _window[i];
             _fft[i].Y = 0;
         }
         FastFourierTransform.FFT(true, FftBits, _fft);
@@ -188,16 +212,12 @@ public sealed class AudioEngine : IDisposable, IMMNotificationClient
             double rms = Math.Sqrt(acc / Math.Max(1, hi - lo + 1));
             double db = 20 * Math.Log10(rms + 1e-12);
 
-            // Ganancia automática: el pico de cada banda decae despacio
             _peakDb[b] = Math.Max(db, Math.Max(_peakDb[b] - 0.04, -75));
             double floor = _peakDb[b] - 28;
             double level = db < -95 ? 0 : (db - floor) / 28;
-            // Al cuadrado casi: con música fuerte todas las bandas rondan su pico y las barras se veían iguales
-            Levels[b] = (float)Math.Pow(Math.Clamp(level, 0, 1), 1.8);
+            Volatile.Write(ref Levels[b], (float)Math.Pow(Math.Clamp(level, 0, 1), 1.8));
         }
     }
-
-    // ───────── Cambios de dispositivo (auriculares, etc.) ─────────
 
     public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
     {

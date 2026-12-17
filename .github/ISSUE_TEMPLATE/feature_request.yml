@@ -1,0 +1,31 @@
+name: Sugerir una mejora o función
+description: Comparte una idea nueva o un ajuste visual para Isla.
+title: "[Sugerencia] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nos encanta escuchar ideas nuevas para **Isla by ARKAN**.
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría ver en Isla?
+      description: Explica la función, integración o mejora visual que propones.
+      placeholder: Me gustaría poder personalizar los atajos de teclado desde Ajustes…
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué problema resuelve o cómo mejora tu día a día?
+      placeholder: Uso varios monitores y sería útil…
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Referencias o detalles adicionales (opcional)
+      description: Capturas, enlaces o ejemplos si tienes alguno.
+    validations:
+      required: false

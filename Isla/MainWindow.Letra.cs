@@ -1,41 +1,36 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using System.Windows.Threading;
-using Microsoft.Win32;
-using Windows.Media.Control;
-using Windows.Storage.Streams;
-using IAsyncOperationBool = Windows.Foundation.IAsyncOperation<bool>;
-using SD = System.Drawing;
-using WF = System.Windows.Forms;
 
 namespace Isla;
 
-using Session = GlobalSystemMediaTransportControlsSession;
-using SessionManager = GlobalSystemMediaTransportControlsSessionManager;
-using PlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus;
-
 public partial class MainWindow
 {
-    // ───────────────────────── Letra ─────────────────────────
+    private CancellationTokenSource? _lyricsCts;
 
-    private void Lyrics_Click(object sender, RoutedEventArgs e) => SetLyricsOpen(!_lyricsOpen);
+    private void CancelLyricsLoad()
+    {
+        if (_lyricsCts == null) return;
+        try { _lyricsCts.Cancel(); } catch { }
+        _lyricsCts.Dispose();
+        _lyricsCts = null;
+    }
+
+    private void Lyrics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lyricsOpen) _lyricsSide = false;
+        SetLyricsOpen(!_lyricsOpen);
+    }
 
     private void Collapse_Click(object sender, RoutedEventArgs e)
     {
+        _lyricsSide = true;
         SetLyricsOpen(false);
         _mouseOver = false;
         SetExpanded(false);
@@ -50,9 +45,7 @@ public partial class MainWindow
         LyricsBtn.Foreground = open ? ModeOn : LyricsBtnOffFg;
         LyricsDot.Visibility = open ? Visibility.Visible : Visibility.Hidden;
 
-        _shrinkTimer.Stop();
-        if (open) { Width = WindowLyricsW * S.Scale; PlaceWindow(); }
-        else _shrinkTimer.Start(); // achica la ventana cuando termine la animación
+        FitWindow();
 
         if (open)
         {
@@ -74,6 +67,10 @@ public partial class MainWindow
     {
         string key = _trackKey;
         if (key == _lyricsKey && _lyrics != null) { _activeLine = -2; return; }
+        CancelLyricsLoad();
+        var cts = _lyricsCts = new CancellationTokenSource();
+        var ct = cts.Token;
+
         _lyricsKey = key;
         _lyrics = null;
         _scrollHoldUntil = 0;
@@ -83,30 +80,33 @@ public partial class MainWindow
         LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
         LyricsShift.Y = 0;
         _activeLine = -2;
-        LyricsStatus.Text = "Buscando letra…";
-        LyricsStatus.Visibility = Visibility.Visible;
+        UpdateBubble();
+        LyricsStatus.Text = Loc.T("Buscando letra…", "Searching lyrics…");
+        LyricsRetryBtn.Visibility = Visibility.Collapsed;
+        LyricsStatusBox.Visibility = Visibility.Visible;
 
-        // Justo al cambiar de canción la duración que se conoce aún puede ser la anterior, y de ella
-        // depende elegir la versión de la letra: se espera un momento antes de buscarla
         if (!LyricsService.IsStored(_title, _artist, _album))
         {
-            await Task.Delay(700);
-            if (key != _trackKey || key != _lyricsKey) return;
+            try { await Task.Delay(700, ct); }
+            catch (OperationCanceledException) { return; }
+            if (ct.IsCancellationRequested || key != _trackKey || key != _lyricsKey) return;
             RefreshTimeline();
         }
 
-        var result = await LyricsService.GetAsync(_title, _artist, _album, _duration.TotalSeconds);
-        if (key != _trackKey) return;
+        var result = await LyricsService.GetAsync(_title, _artist, _album, _duration.TotalSeconds, ct);
+        if (ct.IsCancellationRequested || key != _trackKey) return;
 
         if (result == null)
         {
-            LyricsStatus.Text = "No encontré la letra de esta canción";
+            LyricsStatus.Text = Loc.T("No encontré la letra de esta canción", "Lyrics not found for this track");
+            LyricsRetryBtn.Visibility = Visibility.Visible;
             _lyricsKey = "";
             return;
         }
         if (result.Instrumental || result.Lines.Count == 0)
         {
             LyricsStatus.Text = "♪  Instrumental  ♪";
+            LyricsRetryBtn.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -116,9 +116,10 @@ public partial class MainWindow
         _lyricsByWord = result.Lines.Any(l => l.Words != null);
         _lyricBlocks.Clear();
         LyricsStack.Children.Clear();
-        LyricsStatus.Visibility = Visibility.Collapsed;
+        LyricsStatusBox.Visibility = Visibility.Collapsed;
         _trackOffset = TrackOffsets.Get(key);
-        OffsetBox.Visibility = result.Synced ? Visibility.Visible : Visibility.Collapsed;
+        OffsetBox.Visibility = Visibility.Visible;
+        OffsetControls.Visibility = result.Synced ? Visibility.Visible : Visibility.Collapsed;
         ShowTrackOffset();
 
         foreach (var line in result.Lines)
@@ -138,13 +139,18 @@ public partial class MainWindow
             {
                 var t = line.Time;
                 tb.Cursor = Cursors.Hand;
-                tb.MouseLeftButtonUp += async (_, _) => { _scrollHoldUntil = 0; await SeekAsync(t); };
+                tb.MouseLeftButtonUp += async (_, _) =>
+                {
+                    try { _scrollHoldUntil = 0; await SeekAsync(t); }
+                    catch { }
+                };
             }
             _lyricBlocks.Add(tb);
             LyricsStack.Children.Add(tb);
         }
 
         LyricsShift.Y = SnapY(result.Synced ? LyricsArea.ActualHeight * 0.4 : 10);
+        UpdateBubble();
     }
 
     private void UpdateLyrics()
@@ -157,7 +163,6 @@ public partial class MainWindow
         for (int i = 0; i < lines.Count && lines[i].Time <= pos; i++) idx = i;
         if (idx != _activeLine)
         {
-            // La línea que suena en blanco (o llenándose palabra a palabra), el resto en gris
             for (int i = 0; i < _lyricBlocks.Count; i++)
             {
                 var line = _lyricBlocks[i];
@@ -169,7 +174,6 @@ public partial class MainWindow
             _needScroll = true;
         }
 
-        // Si se está leyendo otra parte con la rueda, no se le mueve la letra
         if (!_needScroll || Environment.TickCount64 < _scrollHoldUntil) return;
         _needScroll = false;
 
@@ -181,10 +185,6 @@ public partial class MainWindow
         ScrollLyricsTo(y);
     }
 
-    /// <summary>
-    /// La letra de LRCLIB suele ir atrasada respecto a lo que se oye: se adelanta lo que diga Ajustes,
-    /// más la corrección propia de esta canción.
-    /// </summary>
     private TimeSpan LyricsPosition() => CurrentPosition() + TimeSpan.FromSeconds(
         (_lyricsByWord ? S.WordLyricsOffset : S.LyricsOffset) + _trackOffset);
 
@@ -192,6 +192,34 @@ public partial class MainWindow
     {
         if (_lyrics is { Synced: true } && _activeLine >= 0 && _activeLine < _lyricBlocks.Count)
             _lyricBlocks[_activeLine].Sing(LyricsPosition());
+    }
+
+    private DispatcherTimer? _lyricsCopiedReset;
+
+    private void LyricsRetry_Click(object sender, RoutedEventArgs e)
+    {
+        LyricsService.Forget(_title, _artist, _album);
+        _lyricsKey = "";
+        _ = LoadLyricsAsync();
+    }
+
+    private void LyricsCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lyrics == null || _lyrics.Lines.Count == 0) return;
+        string full = string.Join(Environment.NewLine,
+            _lyrics.Lines.Where(l => !l.Gap && !string.IsNullOrWhiteSpace(l.Text)).Select(l => l.Text));
+        if (string.IsNullOrWhiteSpace(full)) return;
+        try { Clipboard.SetText(full); }
+        catch (Exception error) { Log.Error("Letra: copiar", error); return; }
+
+        LyricsCopyIcon.Data = (Geometry)FindResource("CheckGeo");
+        if (_lyricsCopiedReset == null)
+        {
+            _lyricsCopiedReset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            _lyricsCopiedReset.Tick += (_, _) => { _lyricsCopiedReset.Stop(); LyricsCopyIcon.Data = (Geometry)FindResource("CopyGeo"); };
+        }
+        _lyricsCopiedReset.Stop();
+        _lyricsCopiedReset.Start();
     }
 
     private void OffsetUp_Click(object sender, RoutedEventArgs e) => SetTrackOffset(_trackOffset + 0.1);
@@ -208,12 +236,8 @@ public partial class MainWindow
     }
 
     private void ShowTrackOffset() =>
-        OffsetText.Text = (_trackOffset > 0 ? "+" : "") + _trackOffset.ToString("0.0");
+        OffsetText.Text = (_trackOffset > 0 ? "+" : "") + _trackOffset.ToString("0.0") + "s";
 
-    /// <summary>
-    /// Mientras la isla se abre, el área de la letra todavía está creciendo: si la línea activa se
-    /// centró con la altura de ese momento, queda demasiado arriba. Al cambiar de tamaño se recoloca.
-    /// </summary>
     private void LyricsArea_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!e.HeightChanged) return;
@@ -221,17 +245,12 @@ public partial class MainWindow
         _activeLine = -2;
     }
 
-    /// <summary>Redondea a píxeles reales de pantalla para que el texto no quede a medio píxel (borroso).</summary>
     private double SnapY(double y)
     {
         double s = VisualTreeHelper.GetDpi(this).DpiScaleY * S.Scale;
         return Math.Round(y * s) / s;
     }
 
-    /// <summary>
-    /// Desliza la letra y, al terminar, suelta la animación: WPF dibuja el texto en movimiento con
-    /// menos calidad, y si la animación queda "sostenida" la letra nunca vuelve a verse nítida.
-    /// </summary>
     private void ScrollLyricsTo(double y)
     {
         var anim = new DoubleAnimation(y, TimeSpan.FromMilliseconds(500))
@@ -240,22 +259,40 @@ public partial class MainWindow
         };
         anim.Completed += (_, _) =>
         {
-            if (LyricsShift.HasAnimatedProperties && Math.Abs(LyricsShift.Y - y) > 0.01) return; // la reemplazó otra
+            if (LyricsShift.HasAnimatedProperties && Math.Abs(LyricsShift.Y - y) > 0.01) return;
             LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
             LyricsShift.Y = y;
         };
         LyricsShift.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 
+    private double? _lyricWheelTarget;
+
     private void Lyrics_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         e.Handled = true;
         if (_lyricBlocks.Count == 0) return;
-        double current = LyricsShift.Y;
-        LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
         double minY = Math.Min(0, LyricsArea.ActualHeight * 0.5 - LyricsStack.ActualHeight);
-        LyricsShift.Y = SnapY(Math.Clamp(current + e.Delta * 0.6, minY, LyricsArea.ActualHeight * 0.4));
-        _scrollHoldUntil = Environment.TickCount64 + 4000; // 4 s sin tocar y vuelve a seguir la canción
+        double maxY = LyricsArea.ActualHeight * 0.4;
+        double baseY = _lyricWheelTarget ?? LyricsShift.Y;
+        double target = SnapY(Math.Clamp(baseY + e.Delta * 0.55, minY, maxY));
+        _lyricWheelTarget = target;
+        _scrollHoldUntil = Environment.TickCount64 + 4000;
         _needScroll = true;
+
+        var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        anim.Completed += (_, _) =>
+        {
+            if (_lyricWheelTarget == target)
+            {
+                LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
+                LyricsShift.Y = target;
+                _lyricWheelTarget = null;
+            }
+        };
+        LyricsShift.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 }

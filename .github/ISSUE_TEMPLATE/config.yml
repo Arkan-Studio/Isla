@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contacto directo · Arkan Studio
+    url: mailto:contacto.arkanstudio@gmail.com
+    about: Para consultas privadas o reportes de seguridad (ver SECURITY.md).

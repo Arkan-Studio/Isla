@@ -15,20 +15,68 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         HookErrorLog();
+        Loc.Apply(Settings.Current.Language);
 
-        // Desinstalar (desde "Aplicaciones" de Windows)
         if (e.Args.Length > 0 && e.Args[0] == "--uninstall")
         {
+            base.OnStartup(e);
+            var uninstall = new InstallerWindow(InstallerMode.Uninstall);
+            MainWindow = uninstall;
+            uninstall.Show();
+            _started = true;
+            return;
+        }
+
+        if (e.Args.Length > 0 && e.Args[0] == "--preview-installer")
+        {
+            base.OnStartup(e);
+            var preview = new InstallerWindow(InstallerMode.PreviewInstall);
+            MainWindow = preview;
+            preview.Show();
+            _started = true;
+            return;
+        }
+
+        if (e.Args.Length > 0 && e.Args[0] == "--preview-uninstall")
+        {
+            base.OnStartup(e);
+            var preview = new InstallerWindow(InstallerMode.PreviewUninstall);
+            MainWindow = preview;
+            preview.Show();
+            _started = true;
+            return;
+        }
+
+        if (e.Args.Length > 0 && e.Args[0] == "--preview-feedback")
+        {
+            base.OnStartup(e);
+            var preview = new SettingsWindow("feedback");
+            MainWindow = preview;
+            preview.Show();
+            _started = true;
+            return;
+        }
+
+        if (Installer.ShouldRunInstaller(e.Args, Environment.ProcessPath))
+        {
+            base.OnStartup(e);
+            var setup = new InstallerWindow(InstallerMode.Install);
+            MainWindow = setup;
+            setup.Show();
+            _started = true;
+            return;
+        }
+
+        if (e.Args.Length > 1 && e.Args[0] == "--watch" && int.TryParse(e.Args[1], out int watched))
+        {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            Installer.Uninstall();
+            Watchdog.Run(watched);
             Shutdown();
             return;
         }
 
-        // Aviso entre instancias: abrir Isla otra vez (menú Inicio) muestra sus Ajustes
         _openSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Isla.DynamicIsland.OpenSettings");
 
-        // Solo una isla a la vez
         _mutex = new Mutex(true, "Isla.DynamicIsland.SingleInstance", out bool isNew);
         if (!isNew)
         {
@@ -42,6 +90,7 @@ public partial class App : Application
         var w = new MainWindow();
         MainWindow = w;
         w.Show();
+        Watchdog.Start();
 
         _wait = ThreadPool.RegisterWaitForSingleObject(_openSettings,
             (_, _) => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.OpenSettings()),
@@ -49,13 +98,11 @@ public partial class App : Application
         _started = true;
     }
 
-    /// <summary>Apunta en el registro los errores que nadie atrapó.</summary>
     private void HookErrorLog()
     {
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("Error no controlado (interfaz)", args.Exception);
-            // Con la isla ya en marcha se sigue; si falla al arrancar se cierra, para no quedar invisible
             args.Handled = _started;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

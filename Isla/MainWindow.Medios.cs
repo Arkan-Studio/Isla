@@ -1,26 +1,15 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
+using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
-using System.Windows.Threading;
-using Microsoft.Win32;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
-using IAsyncOperationBool = Windows.Foundation.IAsyncOperation<bool>;
-using SD = System.Drawing;
-using WF = System.Windows.Forms;
 
 namespace Isla;
 
@@ -30,15 +19,24 @@ using PlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
 public partial class MainWindow
 {
-    // ───────────────────────── Medios (Windows) ─────────────────────────
+    private Session? _preferredSession;
+    private CancellationTokenSource? _metaCts;
+
+    private void CancelMetadataResolve()
+    {
+        if (_metaCts == null) return;
+        try { _metaCts.Cancel(); } catch { }
+        _metaCts.Dispose();
+        _metaCts = null;
+    }
 
     private async Task InitMediaAsync()
     {
         try
         {
             _manager = await SessionManager.RequestAsync();
-            _manager.CurrentSessionChanged += (_, _) => Dispatcher.InvokeAsync(PickSession);
-            _manager.SessionsChanged += (_, _) => Dispatcher.InvokeAsync(WatchAllSessions);
+            _manager.CurrentSessionChanged += OnCurrentSessionChanged;
+            _manager.SessionsChanged += OnSessionsChanged;
             WatchAllSessions();
         }
         catch (Exception error)
@@ -48,7 +46,41 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Escucha a todas las apps con audio para cambiar a la que empiece a sonar (Apple Music, navegador, Spotify…).</summary>
+    private void CleanupMediaSessions()
+    {
+        if (_manager != null)
+        {
+            try
+            {
+                _manager.CurrentSessionChanged -= OnCurrentSessionChanged;
+                _manager.SessionsChanged -= OnSessionsChanged;
+            }
+            catch { }
+            _manager = null;
+        }
+        foreach (var s in _watched)
+        {
+            try { s.PlaybackInfoChanged -= OnAnyPlaybackChanged; } catch { }
+        }
+        _watched.Clear();
+        if (_session != null)
+        {
+            try
+            {
+                _session.MediaPropertiesChanged -= OnMediaPropertiesChanged;
+                _session.TimelinePropertiesChanged -= OnTimelineChanged;
+            }
+            catch { }
+            _session = null;
+        }
+    }
+
+    private void OnCurrentSessionChanged(SessionManager sender, CurrentSessionChangedEventArgs args) =>
+        Dispatcher.InvokeAsync(PickSession);
+
+    private void OnSessionsChanged(SessionManager sender, SessionsChangedEventArgs args) =>
+        Dispatcher.InvokeAsync(WatchAllSessions);
+
     private void WatchAllSessions()
     {
         if (_manager == null) return;
@@ -73,17 +105,45 @@ public partial class MainWindow
     private void PickSession()
     {
         if (_manager == null) return;
-        var all = _manager.GetSessions().ToList();
+        var all = _watched.Where(x => !(S.IgnoreVideoPlatforms && BrowserSite.IsVideoApp(x.SourceAppUserModelId))).ToList();
 
         Session? current = _session == null ? null : all.FirstOrDefault(x => ReferenceEquals(x, _session));
+        Session? preferred = _preferredSession == null ? null : all.FirstOrDefault(x => ReferenceEquals(x, _preferredSession));
+        if (preferred == null) _preferredSession = null;
+
         Session? pick =
-            (current != null && IsPlaying(current) ? current : null)   // la que ya suena se queda
-            ?? all.FirstOrDefault(IsPlaying)                          // si no, cualquiera que esté sonando
-            ?? current                                                 // si nada suena, la última usada
-            ?? _manager.GetCurrentSession()
+            (current != null && IsPlaying(current) ? current : null)
+            ?? all.FirstOrDefault(IsPlaying)
+            ?? preferred
+            ?? current
             ?? all.FirstOrDefault();
 
         AttachSession(pick);
+        UpdateSessionSwitchUi();
+    }
+
+    private void UpdateSessionSwitchUi()
+    {
+        if (_watched.Count > 1 && _session != null)
+        {
+            int idx = _watched.FindIndex(x => ReferenceEquals(x, _session));
+            SessionSwitchText.Text = $"{Math.Max(1, idx + 1)}/{_watched.Count} ›";
+            SessionSwitchBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SessionSwitchBtn.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void SessionSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_watched.Count < 2) return;
+        int cur = _session == null ? -1 : _watched.FindIndex(x => ReferenceEquals(x, _session));
+        var next = _watched[(cur + 1) % _watched.Count];
+        _preferredSession = next;
+        AttachSession(next);
+        UpdateSessionSwitchUi();
     }
 
     private void AttachSession(Session? s)
@@ -100,12 +160,10 @@ public partial class MainWindow
 
         if (_session != null)
         {
-            // El cambio de play/pausa ya llega por WatchAllSessions (vigila todas las sesiones)
             _session.MediaPropertiesChanged += OnMediaPropertiesChanged;
             _session.TimelinePropertiesChanged += OnTimelineChanged;
         }
 
-        // Otra app distinta: la barra empieza de cero (dentro de la misma app se mantiene entre canciones)
         _duration = TimeSpan.Zero;
         _positionUpdated = default;
         PosText.Text = "0:00";
@@ -135,52 +193,61 @@ public partial class MainWindow
             MediaMaybeGone();
             return;
         }
-        int seq = ++_refreshSeq; // si llega un aviso más nuevo, este se descarta
+        int seq = ++_refreshSeq;
 
         try
         {
             var p = await s.TryGetMediaPropertiesAsync();
             if (!ReferenceEquals(s, _session) || seq != _refreshSeq) return;
 
-            string title = p?.Title ?? "";
-            string artist = string.IsNullOrWhiteSpace(p?.Artist) ? (p?.AlbumArtist ?? "") : p!.Artist;
-            string album = p?.AlbumTitle ?? "";
+            string rawTitle = p?.Title ?? "";
+            var (rawArtist, album) = SplitArtist(p);
 
-            // Apple Music manda "Artista — Álbum" en el campo del artista
-            int dash = artist.IndexOf(" — ", StringComparison.Ordinal);
-            if (dash > 0)
+            string aumid = s.SourceAppUserModelId;
+            if (BrowserSite.IsBrowser(aumid) && rawTitle != _siteKey)
             {
-                if (string.IsNullOrWhiteSpace(album)) album = artist[(dash + 3)..].Trim();
-                artist = artist[..dash].Trim();
+                string? quickSite = await Task.Run(() => BrowserSite.Detect(aumid, rawTitle));
+                if (!ReferenceEquals(s, _session) || seq != _refreshSeq) return;
+                if (quickSite != null)
+                {
+                    _siteKey = rawTitle;
+                    _siteName = quickSite;
+                    SetSourceText(quickSite);
+                }
+            }
+
+            if (BrowserSite.ShouldIgnoreMedia(aumid, _siteName, rawTitle, rawArtist, _duration.TotalSeconds,
+                    S.IgnoreVideoPlatforms, S.YouTubeMode))
+            {
+                _mediaGoneTimer.Stop();
+                _title = rawTitle; _artist = rawArtist; _album = album;
+                _hasMedia = false;
+                _trackKey = "";
+                UpdateVisibility();
+                return;
             }
 
             var (art, artHash) = p?.Thumbnail != null ? await LoadThumbnailAsync(p.Thumbnail) : (null, "");
             if (!ReferenceEquals(s, _session) || seq != _refreshSeq) return;
 
-            // Datos vacíos = la app está cambiando de canción: se mantiene la anterior en pantalla
-            if (string.IsNullOrWhiteSpace(title) && art == null)
+            if (string.IsNullOrWhiteSpace(rawTitle) && art == null)
             {
                 MediaMaybeGone();
                 return;
             }
             _mediaGoneTimer.Stop();
 
+            bool isYouTube = BrowserSite.CategoryOfSite(_siteName) == BrowserSite.SiteCategory.YouTube;
+            var (title, artist) = isYouTube ? LyricsService.ParseYouTubeTrack(rawTitle, rawArtist) : (rawTitle, rawArtist);
             _title = title; _artist = artist; _album = album;
 
-            string key = title + "|" + artist;
+            string key = rawTitle + "|" + rawArtist;
             bool changed = key != _trackKey;
             bool firstTrack = _trackKey == "";
-            // Con las teclas o desde la app no se sabe qué se pulsó: volver a la de antes es "anterior"
             if (changed && !firstTrack) NoteDirection(key);
 
-            FadeSwapText(TitleText, string.IsNullOrWhiteSpace(title) ? "Reproduciendo" : title);
-            FadeSwapText(ArtistText, artist);
-            ArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
-            FadeSwapText(CompactTitle, string.IsNullOrWhiteSpace(title) ? "Reproduciendo" : title);
-            FadeSwapText(CompactArtist, artist);
-            CompactArtist.Visibility = ArtistText.Visibility;
+            ApplyTrackText(title, artist);
 
-            // Solo se funde si la imagen es distinta de la que se ve (la app avisa varias veces por canción)
             string artKey = art != null ? artHash : "none";
             if (artKey != _artKey)
             {
@@ -203,29 +270,80 @@ public partial class MainWindow
             _hasMedia = true;
 
             _trackKey = key;
-            _ = DetectSiteAsync(s, title);
+            _ = DetectSiteAsync(s, rawTitle);
+            if (isYouTube && changed) _ = EnrichYouTubeMetadataAsync(s, key, rawTitle, rawArtist);
+            if (!BrowserSite.IsBrowser(s.SourceAppUserModelId))
+                RememberLastPlayer(s.SourceAppUserModelId);
+            else if (_siteName != null)
+                RememberLastPlayer(s.SourceAppUserModelId, _siteName, BrowserSite.UrlForSite(_siteName));
 
             UpdateVisibility();
             if (changed && !firstTrack) AnimateSkip(restart: false);
             if (changed) RecheckSoon();
-            if (changed && _lyricsOpen) _ = LoadLyricsAsync();
-            else if (changed && !firstTrack && _hasMedia && _shown) Peek();
+            if (changed && (_lyricsOpen || _lyricsSide)) _ = LoadLyricsAsync();
+            if (changed && !_lyricsOpen && !firstTrack && _hasMedia && _shown) Peek();
         }
         catch (Exception error)
         {
-            // La app de origen puede cerrarse en medio de la lectura; solo se apunta
             Log.Error("Medios: leer la canción", error);
         }
     }
 
-    /// <summary>Apple Music a veces manda la carátula correcta un poco después del título: se vuelve a mirar.</summary>
+    private void ApplyTrackText(string title, string artist)
+    {
+        string displayTitle = string.IsNullOrWhiteSpace(title) ? Loc.T("Reproduciendo", "Playing") : title;
+        FadeSwapText(TitleText, displayTitle);
+        FadeSwapText(ArtistText, artist);
+        bool hasArtist = !string.IsNullOrWhiteSpace(artist);
+        ArtistText.Visibility = hasArtist ? Visibility.Visible : Visibility.Collapsed;
+        FadeSwapText(CompactTitle, displayTitle);
+        FadeSwapText(CompactArtist, artist);
+        CompactArtist.Visibility = ArtistText.Visibility;
+        CompactSubRow.Visibility = hasArtist ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task EnrichYouTubeMetadataAsync(Session s, string key, string rawTitle, string rawArtist)
+    {
+        CancelMetadataResolve();
+        var cts = _metaCts = new CancellationTokenSource();
+        var ct = cts.Token;
+        try
+        {
+            var resolved = await LyricsService.ResolveTrackMetadataAsync(rawTitle, rawArtist, _duration.TotalSeconds, ct);
+            if (ct.IsCancellationRequested || !ReferenceEquals(s, _session) || _trackKey != key || resolved == null) return;
+            var (cleanTitle, cleanArtist, cleanAlbum) = resolved.Value;
+            bool updated = cleanTitle != _title || cleanArtist != _artist;
+            _title = cleanTitle;
+            _artist = cleanArtist;
+            if (!string.IsNullOrWhiteSpace(cleanAlbum)) _album = cleanAlbum;
+            if (updated) ApplyTrackText(_title, _artist);
+        }
+        catch { }
+    }
+
+    private static (string Artist, string Album) SplitArtist(GlobalSystemMediaTransportControlsSessionMediaProperties? p) =>
+        SplitArtistFields(p?.Artist, p?.AlbumArtist, p?.AlbumTitle);
+
+    internal static (string Artist, string Album) SplitArtistFields(string? rawArtist, string? albumArtist, string? rawAlbum)
+    {
+        string artist = string.IsNullOrWhiteSpace(rawArtist) ? (albumArtist ?? "") : rawArtist!;
+        string album = rawAlbum ?? "";
+
+        int dash = artist.IndexOf(" — ", StringComparison.Ordinal);
+        if (dash > 0)
+        {
+            if (string.IsNullOrWhiteSpace(album)) album = artist[(dash + 3)..].Trim();
+            artist = artist[..dash].Trim();
+        }
+        return (artist, album);
+    }
+
     private void RecheckSoon()
     {
         _recheckTimer.Stop();
         _recheckTimer.Start();
     }
 
-    /// <summary>Solo se oculta la isla si sigue sin haber música pasados 2 segundos.</summary>
     private void MediaMaybeGone()
     {
         if (!_hasMedia) { UpdateVisibility(); return; }
@@ -234,7 +352,8 @@ public partial class MainWindow
 
     private void RefreshPlayback()
     {
-        var info = _session?.GetPlaybackInfo();
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo? info = null;
+        try { info = _session?.GetPlaybackInfo(); } catch { }
         _playing = info?.PlaybackStatus == PlaybackStatus.Playing;
 
         _playGeo ??= (Geometry)FindResource("PlayGeo");
@@ -256,7 +375,8 @@ public partial class MainWindow
 
     private void RefreshTimeline()
     {
-        var t = _session?.GetTimelineProperties();
+        GlobalSystemMediaTransportControlsSessionTimelineProperties? t = null;
+        try { t = _session?.GetTimelineProperties(); } catch { }
         if (t == null)
         {
             _duration = TimeSpan.Zero;
@@ -287,11 +407,8 @@ public partial class MainWindow
 
     private void UpdateProgress(bool animate = true)
     {
-        if (_progDragging) return; // no pisar la vista previa mientras se arrastra
-        if (!_expanded) return;    // cerrada no se ve: se actualiza al abrirse
-
-        // Entre canciones la duración llega a 0 por un instante: la barra se queda
-        // donde está y solo se recalcula cuando llega la duración nueva.
+        if (_progDragging) return;
+        if (!_expanded) return;
         if (_duration <= TimeSpan.Zero) return;
 
         var pos = CurrentPosition();
@@ -300,14 +417,9 @@ public partial class MainWindow
         SyncFill(pos, animate);
     }
 
-    private bool _fillRunning;   // el relleno avanza solo (canción sonando)
-    private long _fillSlideUntil; // mientras se desliza tras un salto, no se interrumpe
+    private bool _fillRunning;
+    private long _fillSlideUntil;
 
-    /// <summary>
-    /// El relleno avanza de forma continua hasta el final de la canción con una animación lineal,
-    /// en lugar de dar saltos cada medio segundo. Solo se recalcula si se desvía de lo que
-    /// informa la app (pausa, adelantar, cambio de canción). Los saltos grandes se deslizan.
-    /// </summary>
     private void SyncFill(TimeSpan pos, bool slideBigJumps)
     {
         double w = ProgressTrack.ActualWidth;
@@ -318,10 +430,9 @@ public partial class MainWindow
         double At(double seconds) => Math.Clamp(w * seconds / total, min, w);
 
         double now = At(pos.TotalSeconds);
-        double current = ProgressFill.Width; // valor animado actual
+        double current = ProgressFill.Width;
         bool valid = !double.IsNaN(current);
 
-        // Ya va bien encaminado (o está terminando de deslizarse): no se toca, así no hay tirones
         bool sameState = _fillRunning == _playing;
         if (valid && sameState && Math.Abs(now - current) < 3) return;
         if (sameState && Environment.TickCount64 < _fillSlideUntil) return;
@@ -330,8 +441,6 @@ public partial class MainWindow
         double t0 = 0;
         if (slideBigJumps && valid)
         {
-            // Corrección o salto: se desliza (0,3 s si es pequeño, 0,45 s si es grande)
-            // hasta donde estará la canción en ese momento; nunca salta de golpe
             t0 = Math.Abs(now - current) >= 20 ? 0.45 : 0.3;
             _fillSlideUntil = Environment.TickCount64 + (long)(t0 * 1000);
             double landing = _playing ? At(pos.TotalSeconds + t0) : now;
@@ -351,7 +460,6 @@ public partial class MainWindow
         _fillRunning = _playing;
     }
 
-    /// <summary>Pone el relleno en un ancho fijo, sin animación.</summary>
     private void SetFillNow(double width)
     {
         ProgressFill.BeginAnimation(WidthProperty, null);
@@ -369,9 +477,9 @@ public partial class MainWindow
         {
             using var ras = await reference.OpenReadAsync();
             using var src = ras.AsStreamForRead();
-            var ms = new MemoryStream();
+            using var ms = new MemoryStream();
             await src.CopyToAsync(ms);
-            string hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(ms.GetBuffer().AsSpan(0, (int)ms.Length)));
+            string hash = Convert.ToHexString(SHA1.HashData(ms.GetBuffer().AsSpan(0, (int)ms.Length)));
             ms.Position = 0;
 
             var bmp = new BitmapImage();

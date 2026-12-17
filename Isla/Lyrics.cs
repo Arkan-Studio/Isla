@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Isla;
@@ -15,9 +20,9 @@ public sealed record LyricWord(TimeSpan Start, TimeSpan End, string Text);
 
 public sealed record LyricLine(TimeSpan Time, string Text)
 {
-    public TimeSpan End { get; init; }                        // solo se conoce con letra por palabra o en pausas
+    public TimeSpan End { get; init; }
     public IReadOnlyList<LyricWord>? Words { get; init; }
-    public bool Gap { get; init; }                            // tramo sin voz: se muestran los puntos
+    public bool Gap { get; init; }
 }
 
 public sealed class LyricsResult
@@ -27,26 +32,40 @@ public sealed class LyricsResult
     public bool Instrumental { get; init; }
 }
 
-/// <summary>Busca letras en LRCLIB (lrclib.net), un servicio gratuito de letras sincronizadas.</summary>
 public static class LyricsService
 {
     private static readonly HttpClient Http = CreateClient();
-    private static readonly Dictionary<string, LyricsResult?> Cache = new();
+    private static readonly ConcurrentDictionary<string, LyricsResult?> Cache = new();
+    private static readonly ConcurrentDictionary<string, (string Title, string Artist, string Album)?> MetaCache = new();
+    private static readonly object DiskGate = new();
     private static readonly Regex TimeTag = new(@"\[(\d+):(\d+(?:[.:]\d+)?)\]", RegexOptions.Compiled);
+    private static readonly Regex ArtistSplit = new(@"(?:,\s*|\s+&\s+|\s+x\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+with\s+|\s+vs\.?\s+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex CleanTitleBrackets = new(
+        @"\s*[\(\[][^\)\]]*(official|oficial|video|audio|lyric|letra|visualizer|remaster|hd|4k|feat\.?|ft\.?|prod\.?|with\s|live|version|versión|explicit|clean)[^\)\]]*[\)\]]",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex CleanTitleRemaster = new(@"\s+-\s+.*remaster.*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex CleanTitlePipe = new(@"\s*\|\s*.*$", RegexOptions.Compiled);
+    private static readonly Regex CleanChannelSuffix = new(@"\s*(?:-\s*topic|vevo|official|oficial)\s*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex CamelSplit = new(@"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])",
+        RegexOptions.Compiled);
 
     private static HttpClient CreateClient()
     {
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        string ver = v != null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.1.0";
         var c = new HttpClient { BaseAddress = new Uri("https://lrclib.net/"), Timeout = TimeSpan.FromSeconds(10) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Isla/1.0");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"Isla/{ver}");
         return c;
     }
 
-    public static async Task<LyricsResult?> GetAsync(string title, string artist, string album, double durationSec)
+    public static async Task<LyricsResult?> GetAsync(string title, string artist, string album, double durationSec, CancellationToken ct = default)
     {
         string key = Key(title, artist, album);
         if (Cache.TryGetValue(key, out var cached)) return cached;
 
-        // Guardada en el PC de una vez anterior: sale al instante y sin internet
         if (DiskRead(key, allowOld: false, out var saved))
         {
             Cache[key] = saved;
@@ -56,61 +75,59 @@ public static class LyricsService
         string mainArtist = MainArtist(artist);
         string cleanTitle = CleanTitle(title);
         JsonElement? best = null;
-        bool failed = false; // alguna consulta falló: "sin resultados" no significa que no exista
+        bool failed = false;
 
         try
         {
-            // 1) Coincidencia exacta (necesita álbum y duración)
             if (!string.IsNullOrWhiteSpace(album) && durationSec > 0)
             {
                 try
                 {
-                    var exact = await GetJsonAsync($"api/get?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}&album_name={E(album)}&duration={(int)Math.Round(durationSec)}");
+                    var exact = await GetJsonAsync($"api/get?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}&album_name={E(album)}&duration={(int)Math.Round(durationSec)}", ct);
                     if (exact is { ValueKind: JsonValueKind.Object } ex && HasLyrics(ex)) best = ex;
                 }
-                catch (HttpRequestException error) when (error.StatusCode != null) // el servidor respondió con error: se prueba la búsqueda
+                catch (HttpRequestException error) when (error.StatusCode != null)
                 {
                     failed = true;
                     Log.Error("Letra: coincidencia exacta", error);
                 }
             }
 
-            // 2) Búsqueda por título y artista. También si la exacta no trae los tiempos por palabra:
-            //    puede haber otra versión de la misma duración que sí los tenga
             if ((best == null || !HasWords(best.Value)) && !string.IsNullOrWhiteSpace(mainArtist))
             {
                 try
                 {
-                    var found = await GetJsonAsync($"api/search?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}");
+                    var found = await GetJsonAsync($"api/search?track_name={E(cleanTitle)}&artist_name={E(mainArtist)}", ct);
                     best = PickWords(found, durationSec) ?? best ?? Pick(found, durationSec);
                 }
-                catch (Exception error) when (best != null || error is HttpRequestException { StatusCode: not null })
+                catch (Exception error) when (error is not OperationCanceledException && (best != null || error is HttpRequestException { StatusCode: not null }))
                 {
-                    failed = true; // si ya hay letra se usa esa; si no, se prueba la búsqueda libre
+                    failed = true;
                     Log.Error("Letra: búsqueda por título y artista", error);
                 }
             }
 
-            // 3) Búsqueda libre (útil para títulos de YouTube tipo "Artista - Canción")
             if (best == null)
-                best = Pick(await GetJsonAsync($"api/search?q={E((cleanTitle + " " + mainArtist).Trim())}"), durationSec);
+                best = Pick(await GetJsonAsync($"api/search?q={E((cleanTitle + " " + mainArtist).Trim())}", ct), durationSec);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return null;
         }
         catch (Exception error)
         {
-            // Sin conexión o servidor caído: sirve la guardada aunque sea antigua; no se guarda en caché para reintentar luego
             Log.Error("Letra: consulta a LRCLIB", error);
             return DiskRead(key, allowOld: true, out var old) ? old : null;
         }
 
         if (best == null)
         {
-            // Una letra que ya se tenía nunca se cambia por "no encontrada"
             if (DiskRead(key, allowOld: true, out var previous) && previous != null) return previous;
-            if (failed) return null; // no se guarda: se vuelve a intentar la próxima vez
+            if (failed) return null;
         }
 
         LyricsResult? result = best is JsonElement b ? Parse(b) : null;
-        if (Cache.Count >= 200) Cache.Clear(); // en memoria solo las últimas canciones
+        if (Cache.Count >= 200) Cache.Clear();
         Cache[key] = result;
         DiskWrite(key, result);
         return result;
@@ -124,10 +141,6 @@ public static class LyricsService
         return Cache.ContainsKey(key) || DiskRead(key, allowOld: false, out _);
     }
 
-    /// <summary>
-    /// Añade los tramos sin voz: la introducción, las líneas vacías largas y, con letra por palabra,
-    /// los silencios largos entre dos líneas.
-    /// </summary>
     public static List<LyricLine> WithGaps(List<LyricLine> lines)
     {
         static LyricLine GapAt(TimeSpan from, TimeSpan to) => new(from, "") { End = to, Gap = true };
@@ -150,13 +163,11 @@ public static class LyricsService
         return result;
     }
 
-    // ───────── Letras guardadas en el PC ─────────
-
     private static string Folder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Isla", "Letras");
 
     private static string FileFor(string key) =>
-        Path.Combine(Folder, Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(key))) + ".json");
+        Path.Combine(Folder, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(key))) + ".json");
 
     private sealed class Saved
     {
@@ -165,8 +176,8 @@ public static class LyricsService
         public bool Instrumental { get; set; }
         public List<double> Times { get; set; } = new();
         public List<string> Texts { get; set; } = new();
-        public int Format { get; set; }                       // 2 = ya se buscó la letra por palabra
-        public List<LyricLine>? Lines { get; set; }           // solo cuando hay tiempos por palabra
+        public int Format { get; set; }
+        public List<LyricLine>? Lines { get; set; }
         public DateTime SavedAt { get; set; }
     }
 
@@ -176,16 +187,18 @@ public static class LyricsService
         try
         {
             string f = FileFor(key);
-            if (!File.Exists(f)) return false;
-            var s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(f));
+            Saved? s;
+            lock (DiskGate)
+            {
+                if (!File.Exists(f)) return false;
+                s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(f));
+            }
             if (s == null) return false;
             if (!s.Found)
             {
-                // "No encontrada" se vuelve a buscar pasado un día: quizá alguien la subió
                 if (DateTime.UtcNow - s.SavedAt > TimeSpan.FromDays(1)) return false;
                 return true;
             }
-            // Sin tiempos por palabra: las de antes se buscan de nuevo, y las demás cada semana
             if (!allowOld && s.Synced && s.Lines == null &&
                 (s.Format < 2 || DateTime.UtcNow - s.SavedAt > TimeSpan.FromDays(7))) return false;
             var lines = s.Lines ?? new List<LyricLine>();
@@ -202,47 +215,62 @@ public static class LyricsService
     {
         try
         {
-            Directory.CreateDirectory(Folder);
             var s = new Saved { Found = r != null, Format = 2, SavedAt = DateTime.UtcNow };
             if (r != null)
             {
                 s.Synced = r.Synced;
                 s.Instrumental = r.Instrumental;
-                foreach (var l in r.Lines) { s.Times.Add(l.Time.TotalSeconds); s.Texts.Add(l.Text); }
-                if (r.Lines.Any(l => l.Words != null)) s.Lines = r.Lines;
+                if (r.Lines.Any(l => l.Words != null))
+                    s.Lines = r.Lines;
+                else
+                    foreach (var l in r.Lines) { s.Times.Add(l.Time.TotalSeconds); s.Texts.Add(l.Text); }
             }
-            File.WriteAllText(FileFor(key), JsonSerializer.Serialize(s));
+            string json = JsonSerializer.Serialize(s);
+            lock (DiskGate) AtomicFile.WriteAllText(FileFor(key), json);
         }
         catch (Exception error) { Log.Error("Letra: guardar", error); }
     }
 
-    /// <summary>Cuántas letras hay guardadas y cuánto ocupan.</summary>
     public static (int Count, long Bytes) SavedInfo()
     {
-        try
+        lock (DiskGate)
         {
-            if (!Directory.Exists(Folder)) return (0, 0);
-            var files = new DirectoryInfo(Folder).GetFiles("*.json");
-            return (files.Length, files.Sum(f => f.Length));
+            try
+            {
+                if (!Directory.Exists(Folder)) return (0, 0);
+                var files = new DirectoryInfo(Folder).GetFiles("*.json");
+                return (files.Length, files.Sum(f => f.Length));
+            }
+            catch { return (0, 0); }
         }
-        catch { return (0, 0); }
     }
 
     public static void ClearSaved()
     {
         Cache.Clear();
-        try { if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true); } catch { }
+        lock (DiskGate)
+        {
+            try { if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true); } catch { }
+        }
     }
 
-    private static async Task<JsonElement?> GetJsonAsync(string url)
+    public static void Forget(string title, string artist, string album)
     {
-        using var resp = await Http.GetAsync(url);
-        // 404 (no existe) y 400 (datos que no admite) son una respuesta: no hay letra.
-        // Cualquier otro error (429, 500…) es un fallo del servicio y se lanza.
+        string key = Key(title, artist, album);
+        Cache.TryRemove(key, out _);
+        lock (DiskGate)
+        {
+            try { string f = FileFor(key); if (File.Exists(f)) File.Delete(f); } catch { }
+        }
+    }
+
+    private static async Task<JsonElement?> GetJsonAsync(string url, CancellationToken ct)
+    {
+        using var resp = await Http.GetAsync(url, ct);
         if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return null;
         resp.EnsureSuccessStatusCode();
-        await using var stream = await resp.Content.ReadAsStreamAsync();
-        using var doc = await JsonDocument.ParseAsync(stream);
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
         return doc.RootElement.Clone();
     }
 
@@ -267,7 +295,6 @@ public static class LyricsService
         x.TryGetProperty("lyricsfile", out var f) && f.ValueKind == JsonValueKind.String &&
         f.GetString()!.Contains("words:");
 
-    /// <summary>Versión con tiempos por palabra, solo si dura lo mismo: otra edición iría desfasada.</summary>
     private static JsonElement? PickWords(JsonElement? arr, double durationSec)
     {
         if (arr is not { ValueKind: JsonValueKind.Array } a || durationSec <= 0) return null;
@@ -319,18 +346,136 @@ public static class LyricsService
 
     private static string E(string s) => Uri.EscapeDataString(s);
 
-    /// <summary>"Bad Bunny, Feid & X" → "Bad Bunny"</summary>
-    private static string MainArtist(string artist)
+    internal static string MainArtist(string artist)
     {
-        var a = artist.Split(new[] { ", ", " & ", " x ", " feat", " ft." }, StringSplitOptions.None)[0];
-        return a.Trim();
+        if (string.IsNullOrWhiteSpace(artist)) return "";
+        return ArtistSplit.Split(artist, 2)[0].Trim();
     }
 
-    /// <summary>Quita "(Official Video)", "[Lyrics]", "- Remastered", etc.</summary>
-    private static string CleanTitle(string title)
+    internal static (string Title, string Artist) ParseYouTubeTrack(string rawTitle, string rawChannel)
     {
-        var t = Regex.Replace(title, @"\s*[\(\[][^\)\]]*(official|video|audio|lyric|letra|visualizer|remaster|hd|4k)[^\)\]]*[\)\]]", "", RegexOptions.IgnoreCase);
-        t = Regex.Replace(t, @"\s+-\s+.*remaster.*$", "", RegexOptions.IgnoreCase);
+        string cleaned = CleanTitlePipe.Replace(rawTitle, "");
+        cleaned = CleanTitle(cleaned);
+        string channel = CleanChannelSuffix.Replace(rawChannel ?? "", "").Trim();
+        if (!channel.Contains(' ') && channel.Length > 3)
+            channel = CamelSplit.Replace(channel, " ").Trim();
+
+        foreach (string sep in new[] { " - ", " – ", " — " })
+        {
+            int idx = cleaned.IndexOf(sep, StringComparison.Ordinal);
+            if (idx > 0 && idx + sep.Length < cleaned.Length)
+            {
+                string left = cleaned[..idx].Trim();
+                string right = cleaned[(idx + sep.Length)..].Trim();
+                if (left.Length == 0 || right.Length == 0) continue;
+
+                bool leftIsArtist = SideMatchesChannel(left, channel);
+                bool rightIsArtist = SideMatchesChannel(right, channel);
+
+                if (rightIsArtist && !leftIsArtist) return (left, right);
+                if (leftIsArtist && !rightIsArtist) return (right, left);
+
+                bool leftMulti = ArtistSplit.IsMatch(left);
+                bool rightMulti = ArtistSplit.IsMatch(right);
+                if (rightMulti && !leftMulti) return (left, right);
+
+                return (right, left);
+            }
+        }
+
+        return (string.IsNullOrWhiteSpace(cleaned) ? rawTitle.Trim() : cleaned, channel);
+    }
+
+    private static bool SideMatchesChannel(string side, string channel)
+    {
+        if (string.IsNullOrWhiteSpace(channel)) return false;
+        string s = MainWindow.NormalizeAppId(side);
+        string c = MainWindow.NormalizeAppId(channel);
+        return s.Length >= 3 && c.Length >= 3 && (s.Contains(c, StringComparison.Ordinal) || c.Contains(s, StringComparison.Ordinal));
+    }
+
+    public static async Task<(string Title, string Artist, string Album)?> ResolveTrackMetadataAsync(
+        string rawTitle, string rawChannel, double durationSec, CancellationToken ct = default)
+    {
+        string cacheKey = $"{rawTitle}|{rawChannel}|{(int)Math.Round(durationSec)}".ToLowerInvariant();
+        if (MetaCache.TryGetValue(cacheKey, out var cached)) return cached;
+
+        var (guessTitle, guessArtist) = ParseYouTubeTrack(rawTitle, rawChannel);
+        if (string.IsNullOrWhiteSpace(guessTitle)) return null;
+
+        try
+        {
+            string query = string.IsNullOrWhiteSpace(guessArtist)
+                ? guessTitle
+                : $"{guessTitle} {MainArtist(guessArtist)}";
+            var arr = await GetJsonAsync($"api/search?q={E(query)}", ct);
+            JsonElement? best = PickBestMetadata(arr, durationSec);
+            if (best == null && !string.IsNullOrWhiteSpace(guessArtist) && durationSec > 0)
+            {
+                var byTitle = await GetJsonAsync($"api/search?track_name={E(guessTitle)}", ct);
+                best = PickBestMetadata(byTitle, durationSec);
+            }
+
+            (string Title, string Artist, string Album)? result = null;
+            if (best is JsonElement b)
+            {
+                string t = b.GetProperty("trackName").GetString()!.Trim();
+                string a = b.GetProperty("artistName").GetString()!.Trim();
+                string al = b.TryGetProperty("albumName", out var alb) && alb.ValueKind == JsonValueKind.String
+                    ? (alb.GetString() ?? "").Trim()
+                    : "";
+                result = (t, a, al);
+            }
+
+            if (MetaCache.Count >= 200) MetaCache.Clear();
+            MetaCache[cacheKey] = result;
+            return result;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static JsonElement? PickBestMetadata(JsonElement? arr, double durationSec)
+    {
+        if (arr is not { ValueKind: JsonValueKind.Array } items) return null;
+        JsonElement? best = null;
+        double bestDiff = double.MaxValue;
+        foreach (var item in items.EnumerateArray())
+        {
+            if (!item.TryGetProperty("trackName", out var tn) || tn.ValueKind != JsonValueKind.String) continue;
+            if (!item.TryGetProperty("artistName", out var an) || an.ValueKind != JsonValueKind.String) continue;
+
+            double diff = 0;
+            if (durationSec > 0)
+            {
+                if (!item.TryGetProperty("duration", out var d) || d.ValueKind != JsonValueKind.Number) continue;
+                diff = Math.Abs(d.GetDouble() - durationSec);
+                if (diff > 5) continue;
+            }
+
+            string foundTitle = tn.GetString() ?? "";
+            string foundArtist = an.GetString() ?? "";
+            if (string.IsNullOrWhiteSpace(foundTitle) || string.IsNullOrWhiteSpace(foundArtist)) continue;
+
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = item;
+            }
+        }
+        return best;
+    }
+
+    internal static string CleanTitle(string title)
+    {
+        var t = CleanTitleBrackets.Replace(title, "");
+        t = CleanTitleRemaster.Replace(t, "");
         return t.Trim();
     }
 }

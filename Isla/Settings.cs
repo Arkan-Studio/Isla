@@ -5,43 +5,52 @@ using System.Text.Json;
 
 namespace Isla;
 
-/// <summary>Preferencias de Isla. Se guardan en %APPDATA%\Isla\ajustes.json.</summary>
 public sealed class Settings
 {
-    // Apariencia
-    public double Scale { get; set; } = 1.0;              // 0.9 / 1.0 / 1.15
-    public string Position { get; set; } = "Center";      // Left / Center / Right
-    public double TopOffset { get; set; } = 0;            // separación extra del borde superior (px)
-    public bool ArtBackground { get; set; } = true;       // carátula difuminada de fondo
-    public double BackdropDim { get; set; } = 60;         // 0..100: cuánto se oscurece el fondo
-    public bool WavesFromArt { get; set; } = true;        // ondas del color de la carátula (si no, blancas)
+    public double Scale { get; set; } = 1.0;
+    public string Position { get; set; } = "Center";
+    public string Monitor { get; set; } = "Primary";
+    public double TopOffset { get; set; } = 0;
+    public bool ArtBackground { get; set; } = true;
+    public double BackdropDim { get; set; } = 60;
+    public bool WavesFromArt { get; set; } = true;
+    public bool Clock24h { get; set; } = true;
 
-    // Comportamiento
-    public bool OpenOnHover { get; set; } = false;        // si no, se abre con clic
-    public double CollapseDelay { get; set; } = 0.3;      // segundos antes de cerrarse al salir el ratón
-    public bool PeekOnTrackChange { get; set; } = false;  // se abre un momento al cambiar de canción
+    public bool OpenOnHover { get; set; } = false;
+    public double CollapseDelay { get; set; } = 0.3;
+    public bool PeekOnTrackChange { get; set; } = false;
     public double PeekSeconds { get; set; } = 3;
     public bool HideInFullscreen { get; set; } = true;
-    public bool WheelVolume { get; set; } = true;         // la rueda del ratón cambia el volumen
-    public double WheelStep { get; set; } = 2;            // % por paso de rueda
-    public bool HideWindowsVolume { get; set; } = true;   // la isla reemplaza al medidor de Windows
-    public string TuckMode { get; set; } = "Never";      // Never / Maximized / Always: esconder al ras del borde
+    public bool WheelVolume { get; set; } = true;
+    public double WheelStep { get; set; } = 2;
+    public bool VolumeNotice { get; set; } = true;
+    public bool HideWindowsVolume { get; set; } = true;
+    public bool ShelfDragOpen { get; set; } = true;
+    public string TuckMode { get; set; } = "Never";
+    public bool AlwaysPresent { get; set; } = true;
+    public bool GlobalHotkeys { get; set; } = false;
+    public bool IgnoreVideoPlatforms { get; set; } = true;
+    public string YouTubeMode { get; set; } = "MusicOnly";
 
-    // Actividades
-    public bool BatteryNotices { get; set; } = true;      // avisos al conectar el cargador y con batería baja
+    public bool BatteryNotices { get; set; } = true;
+    public bool AudioDeviceNotices { get; set; } = true;
+    public bool TimerSound { get; set; } = true;
 
-    // Letra
     public double LyricsSize { get; set; } = 14;
-    public double LyricsOffset { get; set; } = 1.2;       // segundos que se adelanta la letra
-    public double WordLyricsOffset { get; set; } = 1.2;   // lo mismo para la letra palabra por palabra
+    public double LyricsOffset { get; set; } = 1.2;
+    public double WordLyricsOffset { get; set; } = 1.2;
 
-    // ───────── Guardado ─────────
+    public bool LyricsSide { get; set; }
+    public bool Welcomed { get; set; }
+    public string Language { get; set; } = "es";
+
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
     public static Settings Current { get; private set; } = Load();
-    public static event Action? Changed;
+    public static event Action<bool>? Changed;
 
     private static string FilePath =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Isla", "ajustes.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Isla", "ajustes.json");
 
     private static Settings Load()
     {
@@ -54,30 +63,73 @@ public sealed class Settings
         return new Settings();
     }
 
-    /// <summary>Guarda y avisa a la isla para que aplique el cambio al momento.</summary>
-    public static void Save()
+    public static void Save(bool previewVisual = false)
+    {
+        Write();
+        Changed?.Invoke(previewVisual);
+    }
+
+    public static void NotifyChanged(bool previewVisual = false) => Changed?.Invoke(previewVisual);
+
+    public static void Write()
     {
         try
         {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(Current, IndentedJson));
         }
         catch (Exception error) { Log.Error("Ajustes: guardar", error); }
-        Changed?.Invoke();
     }
 
     public static void Reset()
     {
-        Current = new Settings();
-        Save();
+        bool welcomed = Current.Welcomed;
+        string language = Current.Language;
+        Current = new Settings { Welcomed = welcomed, Language = language };
+        Save(previewVisual: true);
     }
 }
 
-/// <summary>Ajuste de sincronización de cada canción. Se guarda en %APPDATA%\Isla\desfases.json.</summary>
+internal static class AtomicFile
+{
+    public static void WriteAllText(string path, string content)
+    {
+        string dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+        string tmp = $"{path}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tmp, content);
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+        }
+    }
+
+    public static void Write(string path, Action<Stream> write)
+    {
+        string dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+        string tmp = $"{path}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            using (var file = File.Create(tmp)) write(file);
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+        }
+    }
+}
+
 public static class TrackOffsets
 {
+    private static readonly object Gate = new();
+
     private static string FilePath =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Isla", "desfases.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Isla", "desfases.json");
 
     private static readonly Dictionary<string, double> Values = Load();
 
@@ -92,16 +144,15 @@ public static class TrackOffsets
         return new();
     }
 
-    public static double Get(string track) => Values.TryGetValue(track, out var v) ? v : 0;
+    public static double Get(string track) { lock (Gate) return Values.TryGetValue(track, out var v) ? v : 0; }
 
     public static void Set(string track, double seconds)
     {
-        if (seconds == 0) Values.Remove(track); else Values[track] = seconds;
-        try
+        lock (Gate)
         {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Values));
+            if (seconds == 0) Values.Remove(track); else Values[track] = seconds;
+            try { AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(Values)); }
+            catch (Exception error) { Log.Error("Desfases: guardar", error); }
         }
-        catch (Exception error) { Log.Error("Desfases: guardar", error); }
     }
 }
