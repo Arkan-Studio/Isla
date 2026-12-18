@@ -40,6 +40,21 @@ Usamos mensajes claros y concisos:
 
 Al abrir tu Pull Request, describe brevemente el problema, la solución y adjunta capturas o GIF si hay cambios visuales.
 
-## Licencia de las contribuciones
+## Licencia de las contribuciones y DCO
 
-Isla se distribuye bajo una [licencia de código disponible para uso personal](./LICENSE) con todos los derechos reservados por **Arkan Studio**. Los forks están permitidos únicamente para pruebas locales o para enviar Pull Requests a este repositorio oficial (sin redistribución pública de versiones derivadas). Al enviar un Pull Request, aceptas los términos de contribución indicados en [LICENSE](./LICENSE).
+Isla es **código abierto (GPLv3)**. Usamos el principio *inbound = outbound*: tus contribuciones se publican bajo la misma licencia GPLv3 del proyecto y **conservas tus derechos de autor**; no se cede ningún derecho.
+
+Para dejar constancia de que tienes derecho a aportar el código, usamos el [Developer Certificate of Origin (DCO)](https://developercertificate.org/). Firma cada commit con `Signed-off-by`:
+
+```powershell
+git commit -s -m "fix: describe el cambio"
+```
+
+Eso añade una línea `Signed-off-by: Tu Nombre <tu@correo>` y significa que aceptas el DCO. Los commits sin firma no se fusionarán.
+
+Los nombres "Isla", "ARKAN" y "Arkan Studio" y los recursos de `Brand/` no están cubiertos por la GPL (ver [TRADEMARKS.md](./TRADEMARKS.md)).
+
+## Dónde hablar de qué
+
+- **Errores:** [Issues](https://github.com/Arkan-Studio/Isla/issues).
+- **Ideas y preguntas:** [Discussions](https://github.com/Arkan-Studio/Isla/discussions).

@@ -12,9 +12,9 @@
     <AssemblyName>Isla</AssemblyName>
     <RootNamespace>Isla</RootNamespace>
     <Product>Isla</Product>
-    <Company>Arkan</Company>
-    <Authors>Arkan</Authors>
-    <Description>Isla by Arkan</Description>
+    <Company>Arkan Studio</Company>
+    <Authors>Arkan Studio</Authors>
+    <Description>Isla by ARKAN</Description>
     <Version>1.1.0</Version>
     <ApplicationIcon>Isla.ico</ApplicationIcon>
   </PropertyGroup>

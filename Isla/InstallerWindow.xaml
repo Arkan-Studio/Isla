@@ -1648,7 +1648,7 @@
                                                                 </Viewbox>
                                                             </Border>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                                <TextBlock x:Name="Spec4Val" Text="Código fuente público" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#FAFAFC"/>
+                                                                <TextBlock x:Name="Spec4Val" Text="Código abierto (GPLv3)" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#FAFAFC"/>
                                                                 <TextBlock x:Name="Spec4Lbl" Text="Auditable, gratuito y sin anuncios." FontSize="11" Foreground="#9A9AA4" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                                             </StackPanel>
                                                             <Border Grid.Column="2" CornerRadius="7" Background="#16FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
@@ -2552,7 +2552,7 @@
                                 </Viewbox>
                                 <TextBlock Text="ARKAN" FontSize="10.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold"
                                            Foreground="#71717A" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="FooterHintText" Text="·  Versión 1.1.0 · Gratuito y código auditable"
+                                <TextBlock x:Name="FooterHintText" Text="·  Versión 1.1.0 · Código abierto (GPLv3)"
                                            Foreground="#52525B" FontSize="11.5" VerticalAlignment="Center"/>
                             </StackPanel>
 

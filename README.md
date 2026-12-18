@@ -13,7 +13,7 @@
   <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.1.0-0A84FF?style=flat-square" alt="Versión 1.1.0" /></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-1E1E22?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/.NET-10%20WPF-1E1E22?style=flat-square" alt=".NET 10 WPF" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-C%C3%B3digo%20Disponible-0A84FF?style=flat-square" alt="Licencia de Código Disponible (Uso Personal)" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-GPLv3-0A84FF?style=flat-square" alt="Licencia GPLv3" /></a>
   <img src="https://img.shields.io/badge/Telemetr%C3%ADa-0%25-30D158?style=flat-square" alt="0% Telemetría" />
 </p>
 
@@ -27,16 +27,27 @@ Isla vive discretamente en el borde superior de tu pantalla y se expande solo cu
 - **Estante rápido de archivos** — Arrastra cualquier archivo al borde superior para guardarlo temporalmente y sacarlo después hacia otra ventana o aplicación.
 - **Audio y micrófono al instante** — Cambia de salida de audio, silencia el micrófono y recibe avisos fluidos al conectar auriculares o ajustar el volumen del sistema.
 - **Temporizador, cronómetro y utilidades** — Reloj integrado, recorte rápido de pantalla y modo *No suspender* sin abrir ventanas extra.
-- **Ligero, nativo y privado** — Construido en C# / WPF sobre .NET 10, sin Electron, sin anuncios, sin telemetría oculta y con código público y auditable.
+- **Ligero, nativo y privado** — Construido en C# / WPF sobre .NET 10, sin Electron, sin anuncios, sin telemetría oculta y con código abierto (GPLv3).
 - **Bilingüe (Español / English)** — Cambia el idioma de toda la interfaz en tiempo real desde Ajustes.
 
 ---
 
 ## Instalación
 
-1. Descarga la última versión desde [**GitHub Releases**](https://github.com/Arkan-Studio/Isla/releases).
+1. Descarga [**Isla-Setup.exe**](https://github.com/Arkan-Studio/Isla/releases/latest/download/Isla-Setup.exe) (última versión en [GitHub Releases](https://github.com/Arkan-Studio/Isla/releases)).
 2. Ejecuta `Isla-Setup.exe` y sigue el asistente.
 3. Isla se inicia lista en el borde superior de tu monitor.
+
+### Windows SmartScreen y verificación
+Isla aún no está firmada digitalmente, así que Windows puede mostrar «Editor desconocido». Haz clic en **Más información → Ejecutar de todas formas**. Desde 2024 ni siquiera un certificado EV evita el aviso de inmediato: la reputación se construye con las descargas.
+
+Para verificar la descarga, compara la huella SHA-256 con la del archivo `Isla-Setup.exe.sha256` de la Release:
+
+```powershell
+Get-FileHash .\Isla-Setup.exe -Algorithm SHA256
+```
+
+También puedes subir el archivo a [VirusTotal](https://www.virustotal.com).
 
 ### Requisitos del sistema
 - **Sistema operativo:** Windows 10 (19041+) o Windows 11 de 64 bits.
@@ -63,7 +74,8 @@ Isla está diseñada bajo una regla simple: **tus datos son tuyos**.
 
 - **0 % telemetría en segundo plano:** no rastreamos sesiones, canciones escuchadas ni archivos del estante.
 - **Letras en caché local:** las letras guardadas se almacenan únicamente en tu equipo y puedes borrarlas cuando quieras desde Ajustes.
-- **Comentarios voluntarios:** si decides enviarnos un reporte o sugerencia desde Ajustes o el desinstalador, solo se envía exactamente lo que ves en pantalla.
+- **Comentarios voluntarios:** si decides enviarnos un reporte o sugerencia desde Ajustes o el desinstalador, se envía solo lo que ves en pantalla (y los datos técnicos únicamente si tú los marcas). Llega a un **canal privado de Discord** de Arkan Studio a través de `https://arkan-web.pages.dev/api/feedback`.
+- **Aviso de nueva versión (opcional):** al iniciar, como máximo una vez al día, Isla consulta la última versión publicada en GitHub (`releases/latest`). No envía datos personales y puedes desactivarlo en **Ajustes**.
 
 ---
 
@@ -98,20 +110,29 @@ Isla/
 ├── Brand/                 # Manual de marca y assets oficiales de ARKAN
 ├── CONTRIBUTING.md        # Guía para contribuir
 ├── SECURITY.md            # Política de seguridad
-└── LICENSE                # Licencia de código disponible (uso personal, todos los derechos reservados)
+├── LICENSE                # GNU GPLv3
+├── NOTICE                 # Copyright y componentes de terceros
+└── TRADEMARKS.md          # Marcas y recursos de marca (no cubiertos por la GPL)
 ```
 
 ---
 
 ## Contribuir y soporte
 
-- **¿Encontraste un error?** Abre un [Reporte de error](https://github.com/Arkan-Studio/Isla/issues/new?template=bug_report.yml).
-- **¿Tienes una idea o mejora?** Crea una [Sugerencia de función](https://github.com/Arkan-Studio/Isla/issues/new?template=feature_request.yml).
+- **¿Encontraste un error?** Abre un [Reporte de error](https://github.com/Arkan-Studio/Isla/issues/new?template=bug_report.yml) en [Issues](https://github.com/Arkan-Studio/Isla/issues).
+- **¿Tienes una idea o una pregunta?** Compártela en [Discussions](https://github.com/Arkan-Studio/Isla/discussions).
+- **¿Prefieres escribir desde la app?** Ajustes → Comentarios.
 - **¿Quieres contribuir con código?** Consulta [CONTRIBUTING.md](./CONTRIBUTING.md) y el sistema de diseño en [Brand/DESIGN_SYSTEM.md](./Brand/DESIGN_SYSTEM.md).
 - **Contacto directo:** `contacto.arkanstudio@gmail.com`
 
 ---
 
+## Licencia
+
+Isla es **código abierto bajo GPLv3** (ver [LICENSE](./LICENSE)). Copyright y componentes de terceros (NAudio.Wasapi — MIT, Geist — SIL OFL 1.1) en [NOTICE](./NOTICE). Los nombres «Isla», «ARKAN», «Arkan Studio» y los recursos de `Brand/` no están cubiertos por la GPL: ver [TRADEMARKS.md](./TRADEMARKS.md).
+
+---
+
 <p align="center">
-  Hecho con cuidado por <strong><a href="https://github.com/Arkan-Studio">Arkan Studio</a></strong> · <a href="./LICENSE">Código disponible · Uso personal (Todos los derechos reservados)</a>
+  Hecho con cuidado por <strong><a href="https://github.com/Arkan-Studio">Arkan Studio</a></strong> · <a href="./LICENSE">Código abierto (GPLv3)</a> · <a href="./TRADEMARKS.md">Marcas</a>
 </p>

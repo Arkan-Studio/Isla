@@ -16,3 +16,4 @@ Describe brevemente qué cambia este Pull Request y por qué.
 - [ ] Los textos nuevos están localizados en `Strings.es.xaml` y `Strings.en.xaml`.
 - [ ] Respeta los tokens y lineamientos de `Brand/DESIGN_SYSTEM.md`.
 - [ ] Probado manualmente en Windows.
+- [ ] Mis commits están firmados con `Signed-off-by` (DCO, `git commit -s`) y acepto publicarlos bajo GPLv3.

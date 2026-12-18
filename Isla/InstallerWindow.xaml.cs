@@ -1265,7 +1265,7 @@ public partial class InstallerWindow : Window
             Pillar2Sub.Text = "Drop & hold temp files";
             Pillar3Title.Text = "Audio & clock";
             Pillar3Sub.Text = "Outputs & quick timer";
-            FooterHintText.Text = $"·  Version {ver} · Free & auditable code";
+            FooterHintText.Text = $"·  Version {ver} · Open source (GPLv3)";
 
             ReadyHeadingText.Text = update ? "Ready to update Isla" : "Everything you need, zero clutter";
             ReadySubText.Text = "Explore each mode before installing. No ads, no friction.";
@@ -1286,7 +1286,7 @@ public partial class InstallerWindow : Window
             StageIslaSub.Text = "Native performance · Real privacy";
             Spec1Lbl.Text = "Telemetry & tracking";
             Spec3Lbl.Text = "Native on Windows";
-            Spec4Val.Text = "Public source code";
+            Spec4Val.Text = "Open source (GPLv3)";
             Spec4Lbl.Text = "Auditable, free, and ad-free.";
             ReadyMetaPrefix.Text = "Isla will be installed in ";
             ReadyMetaPath.Text = @"C:\Program Files\Isla";
@@ -1366,7 +1366,7 @@ public partial class InstallerWindow : Window
             Pillar2Sub.Text = "Archivos a un arrastre";
             Pillar3Title.Text = "Audio y reloj";
             Pillar3Sub.Text = "Salidas y temporizador";
-            FooterHintText.Text = $"·  Versión {ver} · Gratuito y código auditable";
+            FooterHintText.Text = $"·  Versión {ver} · Código abierto (GPLv3)";
 
             ReadyHeadingText.Text = update ? "Listo para actualizar Isla" : "Todo lo que necesitas, sin ruido";
             ReadySubText.Text = "Explora cada modo antes de instalar. Sin anuncios, sin fricción.";
@@ -1387,7 +1387,7 @@ public partial class InstallerWindow : Window
             StageIslaSub.Text = "Rendimiento nativo · Privacidad real";
             Spec1Lbl.Text = "Telemetría ni rastreo";
             Spec3Lbl.Text = "Nativo en Windows";
-            Spec4Val.Text = "Código fuente público";
+            Spec4Val.Text = "Código abierto (GPLv3)";
             Spec4Lbl.Text = "Auditable, gratuito y sin anuncios.";
             ReadyMetaPrefix.Text = "Isla se instalará en ";
             ReadyMetaPath.Text = @"C:\Program Files\Isla";

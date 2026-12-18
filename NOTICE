@@ -1,0 +1,23 @@
+Isla
+Copyright (C) 2026 Arkan Studio
+
+Isla es software libre: puedes redistribuirlo y/o modificarlo bajo los términos
+de la Licencia Pública General de GNU, versión 3 (GPLv3), ver el archivo LICENSE.
+Isla se distribuye SIN NINGUNA GARANTÍA.
+
+Isla is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License, version 3 (GPLv3). See the LICENSE file.
+Isla is distributed WITHOUT ANY WARRANTY.
+
+Marcas / Trademarks
+-------------------
+"Isla", "ARKAN", "Arkan Studio" y los recursos de la carpeta Brand/ NO están
+cubiertos por la GPL. Ver TRADEMARKS.md.
+
+Componentes de terceros / Third-party components
+------------------------------------------------
+- NAudio.Wasapi 2.2.1 — Copyright (C) Mark Heath — Licencia MIT.
+  https://github.com/naudio/NAudio
+- Geist (tipografía / typeface) — Copyright (C) Vercel — SIL Open Font License 1.1.
+  https://github.com/vercel/geist-font
+- .NET / WPF — Microsoft, licencia MIT. https://github.com/dotnet/runtime
