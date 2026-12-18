@@ -59,13 +59,12 @@
     <sys:String x:Key="S_TipAdd5Min">Add 5 minutes</sys:String>
 
     <sys:String x:Key="S_SettingsTitle">Isla Settings</sys:String>
-    <sys:String x:Key="S_TipCloseSettings">Fold settings back into the pill</sys:String>
+    <sys:String x:Key="S_TipCloseSettings">Close settings</sys:String>
     <sys:String x:Key="S_QuitIsla">Quit Isla</sys:String>
     <sys:String x:Key="S_NavAppearance">Appearance</sys:String>
     <sys:String x:Key="S_NavBehavior">Interaction</sys:String>
     <sys:String x:Key="S_NavLyrics">Music &amp; Lyrics</sys:String>
     <sys:String x:Key="S_NavActivities">Notices</sys:String>
-    <sys:String x:Key="S_NavAdvanced">Advanced</sys:String>
     <sys:String x:Key="S_NavSystem">System</sys:String>
     <sys:String x:Key="S_NavFeedback">Feedback</sys:String>
 
@@ -81,23 +80,18 @@
     <sys:String x:Key="S_Screen">Display</sys:String>
     <sys:String x:Key="S_ScreenSub">Which monitor shows the island</sys:String>
     <sys:String x:Key="S_TopOffset">Top margin</sys:String>
-    <sys:String x:Key="S_TopOffsetSub">Distance from the top edge of the screen</sys:String>
     <sys:String x:Key="S_SecVisualStyle">Visual style</sys:String>
     <sys:String x:Key="S_ArtBg">Artwork-tinted background</sys:String>
     <sys:String x:Key="S_ArtBgSub">When off, the expanded island stays pure black</sys:String>
     <sys:String x:Key="S_ClockFormat">Clock format</sys:String>
-    <sys:String x:Key="S_ClockFormatSub">Shown on the idle pill and home view</sys:String>
     <sys:String x:Key="S_Clock24h">24 h</sys:String>
     <sys:String x:Key="S_Clock12h">12 h</sys:String>
     <sys:String x:Key="S_DimBg">Background dim</sys:String>
-    <sys:String x:Key="S_DimBgSub">Higher values increase contrast (requires artwork background)</sys:String>
+    <sys:String x:Key="S_DimBgSub">Higher values add contrast with the text</sys:String>
     <sys:String x:Key="S_WaveColor">Waveform &amp; side lyrics color</sys:String>
-    <sys:String x:Key="S_WaveColorSub">Applies to the equalizer bars and side lyrics highlight</sys:String>
     <sys:String x:Key="S_FromArt">From artwork</sys:String>
     <sys:String x:Key="S_White">White</sys:String>
 
-    <sys:String x:Key="S_SecWindow">Window</sys:String>
-    <sys:String x:Key="S_SecControls">Controls</sys:String>
     <sys:String x:Key="S_OpenIsland">Open island</sys:String>
     <sys:String x:Key="S_OnHover">On hover</sys:String>
     <sys:String x:Key="S_OnClick">On click</sys:String>
@@ -108,14 +102,12 @@
     <sys:String x:Key="S_TuckMode">Tuck pill to top edge</sys:String>
     <sys:String x:Key="S_TuckModeSub">While music plays, slides into a slim handle; always tucks when idle</sys:String>
     <sys:String x:Key="S_Never">Never</sys:String>
-    <sys:String x:Key="S_WhenMaximized">With maximized window</sys:String>
     <sys:String x:Key="S_Always">Always</sys:String>
     <sys:String x:Key="S_HideFullscreen">Hide in fullscreen</sys:String>
     <sys:String x:Key="S_HideFullscreenSub">Games, videos, and presentations</sys:String>
     <sys:String x:Key="S_WheelVol">Mouse wheel volume</sys:String>
     <sys:String x:Key="S_WheelVolSub">Scroll over the island to adjust volume</sys:String>
     <sys:String x:Key="S_WheelStep">Volume step per notch</sys:String>
-    <sys:String x:Key="S_WheelStepSub">How much volume changes on each scroll step</sys:String>
     <sys:String x:Key="S_ShelfDragOpen">Open shelf when dragging files</sys:String>
     <sys:String x:Key="S_ShelfDragOpenSub">Expands the island when dragging a file near the top edge</sys:String>
     <sys:String x:Key="S_Hotkeys">Global keyboard shortcuts</sys:String>
@@ -134,14 +126,12 @@
     <sys:String x:Key="S_LyricsSideSub">Shows the current line beside the compact pill</sys:String>
     <sys:String x:Key="S_SavedLyrics">Lyrics cached on this PC</sys:String>
     <sys:String x:Key="S_Delete">Clear</sys:String>
-    <sys:String x:Key="S_ConfirmDelete">Confirm clear</sys:String>
 
     <sys:String x:Key="S_SecMediaNotices">Playback &amp; audio</sys:String>
     <sys:String x:Key="S_SecSystemNotices">System &amp; utilities</sys:String>
     <sys:String x:Key="S_PeekTrack">Peek on track change</sys:String>
     <sys:String x:Key="S_PeekTrackSub">Briefly expands the island when a new song starts</sys:String>
     <sys:String x:Key="S_PeekDuration">Track peek duration</sys:String>
-    <sys:String x:Key="S_PeekDurationSub">How long the island stays expanded on song change</sys:String>
     <sys:String x:Key="S_VolumeNotice">Volume pill on island</sys:String>
     <sys:String x:Key="S_VolumeNoticeSub">Shows Isla's volume bar when system volume changes</sys:String>
     <sys:String x:Key="S_HideWinVol">Hide Windows volume flyout</sys:String>
@@ -153,20 +143,15 @@
     <sys:String x:Key="S_TimerSound">Timer completion sound</sys:String>
     <sys:String x:Key="S_TimerSoundSub">When off, only the visual notice is shown on the island</sys:String>
 
-    <sys:String x:Key="S_AdvancedIntro">Precision fine-tuning for timings, margins, lyrics sync, and diagnostics.</sys:String>
-    <sys:String x:Key="S_SecFineVisual">Visual fine-tuning</sys:String>
-    <sys:String x:Key="S_SecTimings">Timings &amp; precision</sys:String>
-    <sys:String x:Key="S_SecSync">Global lyrics sync</sys:String>
-    <sys:String x:Key="S_SyncHint">You can also fine-tune each song's offset live directly from the island.</sys:String>
+    <sys:String x:Key="S_SecSync">Lyrics sync</sys:String>
+    <sys:String x:Key="S_SyncHint">You can also adjust each song on its own from the island.</sys:String>
     <sys:String x:Key="S_LineSync">Line-by-line offset</sys:String>
     <sys:String x:Key="S_LineSyncSub">Increase if lyrics lag behind, decrease if they appear early</sys:String>
     <sys:String x:Key="S_WordSync">Word-by-word offset</sys:String>
     <sys:String x:Key="S_WordSyncSub">For karaoke-style synced lyrics</sys:String>
-    <sys:String x:Key="S_SecDiagnostics">Diagnostics</sys:String>
 
     <sys:String x:Key="S_SecGeneral">General</sys:String>
     <sys:String x:Key="S_Language">Language</sys:String>
-    <sys:String x:Key="S_LanguageSub">Interface language for Isla</sys:String>
     <sys:String x:Key="S_AutoStart">Start with Windows</sys:String>
     <sys:String x:Key="S_AutoStartSub">Launches Isla automatically when your PC starts</sys:String>
     <sys:String x:Key="S_SecMaintenance">Maintenance</sys:String>
@@ -176,15 +161,11 @@
     <sys:String x:Key="S_ResetSettings">Reset settings</sys:String>
     <sys:String x:Key="S_ResetSettingsSub">Restores all options to their default values</sys:String>
     <sys:String x:Key="S_ResetBtn">Reset</sys:String>
-    <sys:String x:Key="S_ConfirmReset">Sure? Confirm</sys:String>
     <sys:String x:Key="S_Uninstall">Uninstall Isla</sys:String>
-    <sys:String x:Key="S_UninstallSub">Opens the Isla by ARKAN uninstaller</sys:String>
     <sys:String x:Key="S_UninstallBtn">Uninstall</sys:String>
-    <sys:String x:Key="S_SecAbout">About</sys:String>
-    <sys:String x:Key="S_AboutSub">Free and open source (GPLv3) for Windows.</sys:String>
-    <sys:String x:Key="S_Support">Support</sys:String>
+    <sys:String x:Key="S_AboutSub">The dynamic island for your Windows desktop. Open source under GPLv3.</sys:String>
 
-    <sys:String x:Key="S_FeedbackIntro">Share ideas, bugs, or visual tweaks. Every message helps make Isla better.</sys:String>
+    <sys:String x:Key="S_FeedbackIntro">An idea, a bug or a visual detail: every message makes Isla better.</sys:String>
     <sys:String x:Key="S_FbCatIdea">Suggestion</sys:String>
     <sys:String x:Key="S_FbCatBug">Bug</sys:String>
     <sys:String x:Key="S_FbCatDesign">Design</sys:String>
@@ -194,15 +175,13 @@
     <sys:String x:Key="S_FbMoodGood">Good</sys:String>
     <sys:String x:Key="S_FbMoodOk">Okay</sys:String>
     <sys:String x:Key="S_FbMoodBad">Needs work</sys:String>
-    <sys:String x:Key="S_FbSubjectPlaceholder">Short subject (optional)…</sys:String>
-    <sys:String x:Key="S_FbMessageLabel">Details</sys:String>
     <sys:String x:Key="S_FbContact">Contact</sys:String>
-    <sys:String x:Key="S_FbContactSub">Optional · If you'd like a reply</sys:String>
+    <sys:String x:Key="S_FbContactSub">Only if you'd like a reply</sys:String>
     <sys:String x:Key="S_FbContactPlaceholder">you@email.com or @handle</sys:String>
     <sys:String x:Key="S_FbTechInfo">Include technical info</sys:String>
     <sys:String x:Key="S_FbIncludeLog">Attach error log</sys:String>
-    <sys:String x:Key="S_FbIncludeLogSub">Optional · Last 40 lines of isla.log</sys:String>
-    <sys:String x:Key="S_FbPrivacyNote">No hidden telemetry · Only what you see here is sent, to a private Arkan Studio Discord channel.</sys:String>
+    <sys:String x:Key="S_FbIncludeLogSub">Last 40 lines of isla.log</sys:String>
+    <sys:String x:Key="S_FbPrivacyNote">Only what you see here is sent, to a private Arkan Studio channel.</sys:String>
     <sys:String x:Key="S_FbSendBtn">Send feedback</sys:String>
     <sys:String x:Key="S_FbSentTitle">Thanks for your feedback!</sys:String>
     <sys:String x:Key="S_FbSentSub">Your message reached our private channel. We'll review it for upcoming versions of Isla.</sys:String>
@@ -215,15 +194,11 @@
     <sys:String x:Key="S_FbErrorSub">Check your connection and try again. Your message is still here; or open it as a GitHub issue instead.</sys:String>
     <sys:String x:Key="S_FbRetry">Retry</sys:String>
     <sys:String x:Key="S_FbOpenIssue">Open GitHub issue</sys:String>
-    <sys:String x:Key="S_FbLinksText">Reproducible bug? Open an issue. Idea or question? Share it in Discussions.</sys:String>
-    <sys:String x:Key="S_Issues">Issues</sys:String>
-    <sys:String x:Key="S_Discussions">Discussions</sys:String>
     <sys:String x:Key="S_Updates">Notify me about new versions</sys:String>
     <sys:String x:Key="S_UpdatesSub">Checks GitHub at most once a day. No personal data is sent.</sys:String>
     <sys:String x:Key="S_UpdateAvailable">Isla {0} is available</sys:String>
     <sys:String x:Key="S_UpdateAvailableSub">See what's new and update without losing your settings.</sys:String>
     <sys:String x:Key="S_UpdateCurrentSub">Check if there's a newer version.</sys:String>
-    <sys:String x:Key="S_UpdateOpen">Update</sys:String>
     <sys:String x:Key="S_UpdateCheckNow">Check now</sys:String>
     <sys:String x:Key="S_UpdateChecking">Checking…</sys:String>
     <sys:String x:Key="S_UpdateNone">You have the latest version.</sys:String>
@@ -243,4 +218,25 @@
     <sys:String x:Key="U_ReceiptSentSub">It will help shape upcoming versions</sys:String>
     <sys:String x:Key="U_ReceiptNoneTitle">You can always reach us</sys:String>
     <sys:String x:Key="U_ReceiptNoneSub">Issues and Discussions on GitHub</sys:String>
+    <sys:String x:Key="S_NavAbout">About</sys:String>
+    <sys:String x:Key="S_IntroAppearance">Where the pill lives and how it looks.</sys:String>
+    <sys:String x:Key="S_IntroBehavior">How it opens, when it hides and which gestures it understands.</sys:String>
+    <sys:String x:Key="S_IntroLyrics">Which music Isla shows and how lyrics follow along.</sys:String>
+    <sys:String x:Key="S_IntroActivities">What Isla tells you, and when.</sys:String>
+    <sys:String x:Key="S_IntroSystem">Language, startup, updates and maintenance.</sys:String>
+    <sys:String x:Key="S_SecOpenClose">Open and close</sys:String>
+    <sys:String x:Key="S_SecHide">When you're not using it</sys:String>
+    <sys:String x:Key="S_SecGestures">Gestures and shortcuts</sys:String>
+    <sys:String x:Key="S_SecUpdates">Updates</sys:String>
+    <sys:String x:Key="S_SecLinks">Links</sys:String>
+    <sys:String x:Key="S_FbOptional">Optional</sys:String>
+    <sys:String x:Key="S_SupportNav">Support ARKAN</sys:String>
+    <sys:String x:Key="S_SupportTitle">Isla is free, and it'll stay that way</sys:String>
+    <sys:String x:Key="S_SupportSub">If it's part of your day, you can buy us a coffee. It's voluntary and helps keep Isla and ARKAN's next apps going.</sys:String>
+    <sys:String x:Key="S_SupportBtn">Buy a coffee</sys:String>
+    <sys:String x:Key="S_LinkWeb">ARKAN website</sys:String>
+    <sys:String x:Key="S_LinkNews">What's new in each version</sys:String>
+    <sys:String x:Key="S_LinkCode">Source code on GitHub</sys:String>
+    <sys:String x:Key="S_LinkIssue">Report a bug on GitHub</sys:String>
+    <sys:String x:Key="S_LinkPrivacy">Privacy</sys:String>
 </ResourceDictionary>

@@ -9,8 +9,9 @@ internal static class AppLinks
     public const string RepoUrl = "https://github.com/Arkan-Studio/Isla";
     public const string IssuesUrl = RepoUrl + "/issues";
     public const string NewBugUrl = RepoUrl + "/issues/new?template=bug_report.yml";
-    public const string DiscussionsUrl = RepoUrl + "/discussions";
     public const string ReleasesUrl = RepoUrl + "/releases";
+    public const string WebUrl = "https://arkan-web.pages.dev/";
+    public const string PrivacyUrl = WebUrl + "privacidad/";
     /// <summary>Entrega la última Release con el nombre «Isla Setup.exe».</summary>
     public const string DownloadUrl = "https://arkan-web.pages.dev/descargar/isla";
     public const string LatestReleaseApi = "https://api.github.com/repos/Arkan-Studio/Isla/releases/latest";

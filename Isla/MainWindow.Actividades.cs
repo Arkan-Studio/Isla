@@ -528,6 +528,7 @@ public partial class MainWindow
         bool isVisible = TimerBubble.Visibility == Visibility.Visible && TimerBubble.IsHitTestVisible;
         if (visible == isVisible) return;
         TimerBubble.IsHitTestVisible = visible;
+        RefitSettings();
         bool onLeftSide = pos == "Right" || (pos == "Center" && (_lyricsSide || HeaderBusy));
         if (visible)
         {

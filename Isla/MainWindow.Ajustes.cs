@@ -115,7 +115,7 @@ public partial class MainWindow
         }
     }
 
-    private const double SettingsW = 980, SettingsH = 700, SettingsInset = 10;
+    private const double SettingsW = 1040, SettingsH = 760, SettingsInset = 10;
     private double _workWidth = SettingsW, _workBottom = SettingsH;
 
     internal IntPtr Handle => _hwnd;
@@ -195,6 +195,23 @@ public partial class MainWindow
         return room;
     }
 
+    /// <summary>El logotipo de ARKAN ocupa el lado libre de la cabecera; cede el sitio si la isla o la letra lo necesitan.</summary>
+    private bool BrandFits(double width)
+    {
+        const double brand = 132;
+        double s = S.Scale, pill = (_expanded ? _lyricsOpen ? ExpandedLyricsW : ExpandedW : CompactW) * s;
+        double side = _lyricSideShown ? (CompactW + 8) * s : 0;
+        double bubble = !_expanded && (TimerRunning || ChronoActive) ? (TimerBubbleWidth + 8) * s : 0;
+        if (S.Position is "Left" or "Right") return SettingsInset + pill + side + bubble <= width / 2 - brand / 2;
+        return (pill + side) / 2 + (_lyricsSide || HeaderBusy ? bubble : 0) <= width / 2 - brand;
+    }
+
+    /// <summary>La letra o el temporizador cambian el hueco libre de la cabecera.</summary>
+    private void RefitSettings()
+    {
+        if (SettingsOpen) Dispatcher.BeginInvoke(() => { if (SettingsOpen) PlaceSettings(_settingsWindow!); });
+    }
+
     private void PlaceSettings(SettingsWindow panel)
     {
         double width = Math.Min(SettingsW, _workWidth - 24), top = Top + 6;
@@ -206,7 +223,8 @@ public partial class MainWindow
         };
         double island = !_expanded ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
         panel.Place(x, top, width, Math.Max(360, Math.Min(SettingsH, _workBottom - top - 18)),
-            2 * SettingsInset + island * S.Scale, HeaderRoom(width), closeOnLeft: S.Position == "Right");
+            2 * SettingsInset + island * S.Scale, HeaderRoom(width), BrandFits(width),
+            closeOnLeft: S.Position == "Right", centerBrand: S.Position is "Left" or "Right");
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

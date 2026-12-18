@@ -32,14 +32,20 @@ public partial class SettingsWindow
 
     /// <summary>Hay un comentario a medio escribir o enviándose: al recoger el panel no se pierde.</summary>
     private bool HasDraft => _fbSending || (FbFormPanel.Visibility == Visibility.Visible &&
-        (FbMessageBox.Text.Trim().Length > 0 || FbSubjectBox.Text.Trim().Length > 0));
+        FbMessageBox.Text.Trim().Length > 0);
 
     /// <summary>Coloca el panel (coordenadas de pantalla). <paramref name="header"/> es el hueco que ocupa la isla arriba.</summary>
-    internal void Place(double x, double y, double width, double height, double header, double room, bool closeOnLeft)
+    internal void Place(double x, double y, double width, double height, double header, double room, bool brand, bool closeOnLeft, bool centerBrand)
     {
         _room = room;
         UpdateBar.HorizontalAlignment = closeOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         RenderUpdateBar();
+        BrandBtn.HorizontalAlignment = centerBrand ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        if (brand != BrandBtn.IsHitTestVisible)
+        {
+            BrandBtn.IsHitTestVisible = brand;
+            BrandBtn.BeginAnimation(OpacityProperty, new DoubleAnimation(brand ? 1 : 0, TimeSpan.FromMilliseconds(200)));
+        }
         bool animate = IsOpen && IsVisible;
         _panel = new Rect(Side, Above, width, height);
         Body.Width = width;
@@ -172,7 +178,7 @@ public partial class SettingsWindow
             MoveNavGlow(animate: false);
             if (IsOpen) return;
             var area = SystemParameters.WorkArea; // Vista previa sin isla
-            Place(area.Left + (area.Width - 980) / 2, area.Top + 6, 980, Math.Min(700, area.Height - 30), 70, 365, false);
+            Place(area.Left + (area.Width - 1040) / 2, area.Top + 6, 1040, Math.Min(760, area.Height - 30), 70, 395, true, false, false);
             Open(new Rect(area.Left + area.Width / 2 - 125, area.Top + 6, 250, 46));
         };
     }
@@ -195,7 +201,7 @@ public partial class SettingsWindow
 
     private RadioButton ActiveNav()
     {
-        foreach (var nav in new[] { NavBehavior, NavLyrics, NavActivities, NavAdvanced, NavSystem, NavFeedback })
+        foreach (var nav in new[] { NavBehavior, NavLyrics, NavActivities, NavSystem, NavFeedback, NavAbout })
             if (nav.IsChecked == true) return nav;
         return NavAppearance;
     }

@@ -63,7 +63,7 @@ public partial class SettingsWindow : Window
         };
 
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = v != null ? $"Isla {v.Major}.{v.Minor}.{v.Build} · by ARKAN" : "Isla · by ARKAN";
+        VersionText.Text = v != null ? $"{v.Major}.{v.Minor}.{v.Build} · by ARKAN" : "by ARKAN";
 
         LoadValues();
         Hook();
@@ -153,12 +153,12 @@ public partial class SettingsWindow : Window
         FrameworkElement active = NavBehavior.IsChecked == true ? PageBehavior
             : NavLyrics.IsChecked == true ? PageLyrics
             : NavActivities.IsChecked == true ? PageActivities
-            : NavAdvanced.IsChecked == true ? PageAdvanced
             : NavSystem.IsChecked == true ? PageSystem
             : NavFeedback.IsChecked == true ? PageFeedback
+            : NavAbout.IsChecked == true ? PageAbout
             : PageAppearance;
 
-        foreach (var page in new FrameworkElement[] { PageAppearance, PageBehavior, PageLyrics, PageActivities, PageAdvanced, PageSystem, PageFeedback })
+        foreach (var page in new FrameworkElement[] { PageAppearance, PageBehavior, PageLyrics, PageActivities, PageSystem, PageFeedback, PageAbout })
         {
             if (page == active)
             {
@@ -417,15 +417,17 @@ public partial class SettingsWindow : Window
         double wordOff = Math.Round(WordOffset.Value, 1);
         WordOffsetVal.Text = (wordOff > 0 ? "+" : "") + wordOff.ToString("0.0", c) + " s";
 
-        SetRowEnabled(BackdropDimRow, BackdropDim, ArtBackground.IsChecked == true);
-        SetRowEnabled(PeekSecondsRow, PeekSeconds, PeekOnTrackChange.IsChecked == true);
-        SetRowEnabled(WheelStepRow, WheelStep, WheelVolume.IsChecked == true);
+        ShowSubRow(BackdropDimRow, ArtBackground.IsChecked == true);
+        ShowSubRow(PeekSecondsRow, PeekOnTrackChange.IsChecked == true);
+        ShowSubRow(WheelStepRow, WheelVolume.IsChecked == true);
     }
 
-    private static void SetRowEnabled(FrameworkElement row, UIElement control, bool enabled)
+    /// <summary>Una opción que depende de otra solo aparece cuando sirve de algo.</summary>
+    private static void ShowSubRow(FrameworkElement row, bool show)
     {
-        control.IsEnabled = enabled;
-        row.Opacity = enabled ? 1.0 : 0.42;
+        if (show == (row.Visibility == Visibility.Visible)) return;
+        row.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show) row.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
     }
 
     private async Task RefreshSavedLyricsInfoAsync()
@@ -516,9 +518,16 @@ public partial class SettingsWindow : Window
         catch (Exception error) { Log.Error("Ajustes: abrir enlace", error); }
     }
 
-    private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.RepoUrl);
-    private void OpenIssues_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.IssuesUrl);
-    private void OpenDiscussions_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DiscussionsUrl);
+    private void Link_Click(object sender, RoutedEventArgs e) => OpenUrl((sender as FrameworkElement)?.Tag switch
+    {
+        "LinkNews" => AppLinks.ReleasesUrl,
+        "LinkCode" => AppLinks.RepoUrl,
+        "LinkIssue" => AppLinks.IssuesUrl,
+        "LinkPrivacy" => AppLinks.PrivacyUrl,
+        _ => AppLinks.WebUrl
+    });
+
+    private void Brand_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.WebUrl);
 
     private void RefreshUpdateRow()
     {
@@ -537,6 +546,9 @@ public partial class SettingsWindow : Window
         };
         UpdateBtn.Content = UpdateAction(available && stage == UpdateStage.None ? UpdateStage.Available : stage) ?? Loc.S("S_UpdateCheckNow");
         UpdateBtn.IsEnabled = !UpdateFlow.Busy;
+        bool notes = available && UpdateCheck.Latest is { Notes.Length: > 0 };
+        if (notes) IslandCard.FillNotes(UpdateNotesText, UpdateCheck.Latest!.Notes);
+        UpdateNotes.Visibility = notes ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Guide_Click(object sender, RoutedEventArgs e) => Island?.StartGuide(skipIntro: true);
@@ -561,7 +573,6 @@ public partial class SettingsWindow : Window
     private void FbInput_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!IsLoaded) return;
-        FbSubjectPlaceholder.Visibility = FbSubjectBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         FbMessagePlaceholder.Visibility = FbMessageBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         FbContactPlaceholder.Visibility = FbContactBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         FbCharCount.Text = $"{FbMessageBox.Text.Length} / 1000";
@@ -589,7 +600,6 @@ public partial class SettingsWindow : Window
         if (!IsLoaded) return;
         var accent = (Brush)FindResource("AccentBrush");
         var idle = (Brush)FindResource("SurfaceLine");
-        FbSubjectFrame.BorderBrush = FbSubjectBox.IsKeyboardFocusWithin ? accent : idle;
         FbMessageFrame.BorderBrush = FbMessageBox.IsKeyboardFocusWithin ? accent : idle;
         FbContactFrame.BorderBrush = FbContactBox.IsKeyboardFocusWithin ? accent : idle;
     }
@@ -644,7 +654,6 @@ public partial class SettingsWindow : Window
             ["app"] = "Isla",
             ["category"] = category,
             ["mood"] = mood,
-            ["subject"] = FbSubjectBox.Text.Trim(),
             ["message"] = message,
             ["contact"] = FbContactBox.Text.Trim(),
         };
@@ -701,7 +710,6 @@ public partial class SettingsWindow : Window
 
     private void FbReset_Click(object sender, RoutedEventArgs e)
     {
-        FbSubjectBox.Clear();
         FbMessageBox.Clear();
         FbContactBox.Clear();
         FbMoodGreat.IsChecked = false;

@@ -61,6 +61,7 @@ public partial class MainWindow
         if (visible == _lyricSideShown) return;
         _lyricSideShown = visible;
         LyricSide.IsHitTestVisible = visible;
+        RefitSettings();
         if (visible)
         {
             Fade(LyricSide, 1, 260, 160);

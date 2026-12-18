@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.4.0] - 2026-12-18
+
+### Nuevo
+- **Actualizaciones en la cabecera:** junto al botón de cerrar ves la versión disponible, el progreso de la descarga y el botón para instalarla. Puedes cerrar los ajustes mientras se descarga; Isla te avisa al terminar.
+- **Acerca de:** la versión, los enlaces del proyecto y una forma sencilla de apoyar a ARKAN.
+
+### Mejoras
+- **Ajustes reorganizados:** la página Avanzado desaparece y cada opción está junto a lo que controla. Las que dependen de otra solo aparecen cuando hacen falta.
+- **Comentarios más simple:** eliges el tipo, escribes y envías. Lo opcional queda aparte.
+- Panel más grande y con más espacio entre secciones.
+- Los ajustes se cierran con una **X**.
+
+### Correcciones
+- Se retiraron los enlaces a Discussions, que no llevaban a ninguna parte.
+
 ## [1.3.0] - 2026-12-18
 
 ### Mejoras

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.3.0-0A84FF?style=flat-square" alt="Versión 1.3.0" /></a>
+  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.4.0-0A84FF?style=flat-square" alt="Versión 1.4.0" /></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-1E1E22?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/.NET-10%20WPF-1E1E22?style=flat-square" alt=".NET 10 WPF" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-GPLv3-0A84FF?style=flat-square" alt="Licencia GPLv3" /></a>
@@ -120,7 +120,7 @@ Isla/
 ## Contribuir y soporte
 
 - **¿Encontraste un error?** Abre un [Reporte de error](https://github.com/Arkan-Studio/Isla/issues/new?template=bug_report.yml) en [Issues](https://github.com/Arkan-Studio/Isla/issues).
-- **¿Tienes una idea o una pregunta?** Compártela en [Discussions](https://github.com/Arkan-Studio/Isla/discussions).
+- **¿Tienes una idea o una pregunta?** Compártela en [Issues](https://github.com/Arkan-Studio/Isla/issues).
 - **¿Prefieres escribir desde la app?** Ajustes → Comentarios.
 - **¿Quieres contribuir con código?** Consulta [CONTRIBUTING.md](./CONTRIBUTING.md) y el sistema de diseño en [Brand/DESIGN_SYSTEM.md](./Brand/DESIGN_SYSTEM.md).
 - **Contacto directo:** `contacto.arkanstudio@gmail.com`

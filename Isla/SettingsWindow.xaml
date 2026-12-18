@@ -17,6 +17,15 @@
         <SolidColorBrush x:Key="SurfaceLine" Color="#252529"/>
         <SolidColorBrush x:Key="TextSub" Color="#9A9AA2"/>
 
+        <Geometry x:Key="InfoGeo">M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M12,11 V16.5 M12,7.6 V7.7</Geometry>
+        <Geometry x:Key="CoffeeGeo">M4.5,9 H16.5 V14.5 A4,4 0 0 1 12.5,18.5 H8.5 A4,4 0 0 1 4.5,14.5 Z M16.5,10.5 H18 A2.7,2.7 0 0 1 18,16 H16.2 M8.3,3 V5.8 M12.7,3 V5.8 M4,21.5 H17</Geometry>
+        <!-- Logotipo oficial de ARKAN, el mismo trazado que la web -->
+        <LinearGradientBrush x:Key="ArkanMarkBrush" StartPoint="0,1" EndPoint="1,0">
+            <GradientStop Offset="0" Color="#EA580C"/>
+            <GradientStop Offset="1" Color="#FB923C"/>
+        </LinearGradientBrush>
+        <Geometry x:Key="ArkanWordmarkGeo">F1 M37.95,0 L50.55,0 L88,100 L75.4,100 Z M122,0 h12.6 v100 h-12.6 Z M127.67,0 L167.5,0 A26.5,26.5 0 0 1 167.5,53 L127.67,53 L127.67,40.4 L167.5,40.4 A13.9,13.9 0 0 0 167.5,12.6 L127.67,12.6 Z M154.4,51.11 L167.63,51.11 L194,100 L180.77,100 Z M228,0 h12.6 v100 h-12.6 Z M287.51,0 L302,0 L245.64,55.78 L238.71,46.33 Z M240.22,49.73 L253.2,45.07 L302,100 L287.51,100 Z M336,100 L348.6,100 L379.75,17.89 L373.45,0 Z M373.95,0 L386.55,0 L424,100 L411.4,100 Z M355.36,66 h49.28 v10.58 h-49.28 Z M458,0 h12.6 v100 h-12.6 Z M523.4,0 h12.6 v100 h-12.6 Z M463.29,0 L475.39,0 L530.71,100 L518.61,100 Z</Geometry>
+
         <Style x:Key="NavItem" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="#A6FFFFFF"/>
@@ -150,19 +159,19 @@
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontFamily" Value="{StaticResource SFSemibold}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="76"/>
+            <Setter Property="Height" Value="54"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Card" Background="{StaticResource SurfaceElevated}" BorderBrush="#18FFFFFF" BorderThickness="1"
                                 CornerRadius="16" Padding="8,10">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <Path x:Name="Icon" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                       Width="18" Height="18" Stretch="Uniform"
                                       Stroke="#8E8E96" StrokeThickness="1.75"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                <ContentPresenter HorizontalAlignment="Center"/>
+                                      VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -295,7 +304,7 @@
         <Style x:Key="PageHeader" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource SFBold}"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontSize" Value="30"/>
             <Setter Property="Foreground" Value="#F5F5F7"/>
             <Setter Property="Margin" Value="2,0,0,6"/>
         </Style>
@@ -313,7 +322,7 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{StaticResource TextSub}"/>
-            <Setter Property="Margin" Value="4,22,0,10"/>
+            <Setter Property="Margin" Value="4,32,0,12"/>
         </Style>
 
         <Style x:Key="CardBox" TargetType="Border">
@@ -349,12 +358,17 @@
         <Style x:Key="Sep" TargetType="Border">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="{StaticResource SurfaceLine}"/>
-            <Setter Property="Margin" Value="20,0,20,0"/>
+            <Setter Property="Margin" Value="22,0,20,0"/>
         </Style>
 
         <Style x:Key="Row" TargetType="Grid">
-            <Setter Property="Margin" Value="20,16,18,16"/>
+            <Setter Property="Margin" Value="22,18,20,18"/>
             <Setter Property="MinHeight" Value="34"/>
+        </Style>
+
+        <!-- Opción que depende de la fila de arriba: solo aparece cuando aquella está activa -->
+        <Style x:Key="SubRow" TargetType="Grid" BasedOn="{StaticResource Row}">
+            <Setter Property="Margin" Value="22,0,20,18"/>
         </Style>
 
         <Style x:Key="PlainButton" TargetType="Button">
@@ -446,6 +460,85 @@
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.38"/>
                                 <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SupportItem" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#FED7AA"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="#1FFB923C" CornerRadius="12" Padding="14,11">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#33FB923C"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CoffeeButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#1A0E05"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="#FB923C" CornerRadius="13" Padding="20,11">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#FDBA74"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LinkRow" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#F5F5F7"/>
+            <Setter Property="FontSize" Value="14.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="Transparent" CornerRadius="19" Padding="22,17">
+                            <DockPanel>
+                                <Viewbox DockPanel.Dock="Right" Width="15" Height="15" Margin="0" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{StaticResource ExternalLinkGeo}" Stroke="#7A7A84" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#0DFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.8"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -577,12 +670,32 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="244"/>
+                    <ColumnDefinition Width="256"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Hueco de la isla: crece cuando esta se despliega -->
                 <Border x:Name="HeaderSpace" Grid.ColumnSpan="2" Height="66"/>
+                <!-- Marca: abre la web de ARKAN -->
+                <Button x:Name="BrandBtn" Grid.ColumnSpan="2" Height="36" Margin="28,15,28,0" VerticalAlignment="Top" HorizontalAlignment="Left" Cursor="Hand" Click="Brand_Click" ToolTip="Arkan Studio" AutomationProperties.Name="Arkan Studio">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" Padding="6,0">
+                                <Viewbox x:Name="Mark" Height="17" Opacity="0.92">
+                                    <Canvas Width="536" Height="100">
+                                        <Path Fill="{StaticResource ArkanMarkBrush}" Data="M0,100 L12.6,100 43.5,17.89 37.45,0 Z"/>
+                                        <Path Fill="#FAFAFC" Data="{StaticResource ArkanWordmarkGeo}"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Mark" Property="Opacity" Value="1"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <!-- Actualizaciones: buscar, descargar e instalar sin salir del panel -->
                 <Border x:Name="UpdateBar" Grid.ColumnSpan="2" Height="36" Margin="61,15,61,0" Padding="14,0,4,0" CornerRadius="18" Background="#1AFFFFFF"
                         VerticalAlignment="Top" HorizontalAlignment="Right" Opacity="0" IsHitTestVisible="False">
@@ -648,9 +761,9 @@
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Bg" Background="#1AFFFFFF" CornerRadius="18">
-                                <Viewbox Width="18" Height="18">
+                                <Viewbox Width="17" Height="17">
                                     <Canvas Width="24" Height="24">
-                                        <Path Data="{StaticResource TuckGeo}" Stroke="#D9FFFFFF" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        <Path Data="{StaticResource CloseGeo}" Stroke="#D9FFFFFF" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                                     </Canvas>
                                 </Viewbox>
                             </Border>
@@ -663,9 +776,19 @@
                     </Button.Template>
                 </Button>
 
-                <DockPanel Grid.Row="1" Margin="18,10,12,20">
+                <DockPanel Grid.Row="1" Margin="20,12,12,22">
                     <StackPanel DockPanel.Dock="Bottom">
-                        <Button Content="{DynamicResource S_QuitIsla}" Style="{StaticResource QuietDanger}" Click="Quit_Click"/>
+                        <Button Style="{StaticResource SupportItem}" Click="OpenSupport_Click" ToolTip="Ko-fi">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{StaticResource CoffeeGeo}" Stroke="#FDBA74" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="{DynamicResource S_SupportNav}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Content="{DynamicResource S_QuitIsla}" Style="{StaticResource QuietDanger}" Margin="0,8,0,0" Click="Quit_Click"/>
                     </StackPanel>
                     <Grid VerticalAlignment="Top">
                         <Border x:Name="NavGlow" CornerRadius="12" Background="#21FFFFFF" VerticalAlignment="Top" Height="0">
@@ -674,920 +797,846 @@
                             </Border.RenderTransform>
                         </Border>
                         <StackPanel x:Name="NavHost">
-                    <RadioButton x:Name="NavAppearance" GroupName="nav" Style="{StaticResource NavItem}" IsChecked="True" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource PaletteGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavAppearance}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavBehavior" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource PointerGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavBehavior}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavLyrics" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource MusicNoteGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavLyrics}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavActivities" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource BellGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavActivities}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-
-                    <Border Height="1" Background="{StaticResource SurfaceLine}" Margin="13,10"/>
-
-                    <RadioButton x:Name="NavAdvanced" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource SlidersGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavAdvanced}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource SettingsGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavSystem}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavFeedback" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource BubbleOutlineGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="{DynamicResource S_NavFeedback}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
+                            <RadioButton x:Name="NavAppearance" GroupName="nav" Style="{StaticResource NavItem}" IsChecked="True" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource PaletteGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavAppearance}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavBehavior" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource PointerGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavBehavior}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavLyrics" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource MusicNoteGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavLyrics}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavActivities" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource BellGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavActivities}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <Border Height="1" Background="{StaticResource SurfaceLine}" Margin="14,12"/>
+                            <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource SettingsGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavSystem}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavFeedback" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource BubbleOutlineGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavFeedback}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavAbout" GroupName="nav" Style="{StaticResource NavItem}" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource InfoGeo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{DynamicResource S_NavAbout}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                         </StackPanel>
                     </Grid>
                 </DockPanel>
 
                 <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Grid.Column="1" Margin="0,0,10,14" VerticalScrollBarVisibility="Auto" Focusable="False"
                               PreviewMouseWheel="ContentScroll_PreviewMouseWheel" SizeChanged="ContentScroll_SizeChanged">
-                    <Grid Margin="20,14,24,28">
-
-                <!-- 1. APARIENCIA -->
-                <StackPanel x:Name="PageAppearance">
-                    <TextBlock Text="{DynamicResource S_NavAppearance}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_SecPositionSize}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Size}" Style="{StaticResource RowTitle}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="SizeS" Content="{DynamicResource S_Small}" GroupName="size" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="SizeM" Content="{DynamicResource S_Normal}" GroupName="size" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="SizeL" Content="{DynamicResource S_Large}" GroupName="size" Style="{StaticResource Segment}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Position}" Style="{StaticResource RowTitle}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="PosLeft" Content="{DynamicResource S_Left}" GroupName="pos" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="PosCenter" Content="{DynamicResource S_Center}" GroupName="pos" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="PosRight" Content="{DynamicResource S_Right}" GroupName="pos" Style="{StaticResource Segment}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <Border x:Name="MonitorSep" Style="{StaticResource Sep}"/>
-                            <Grid x:Name="MonitorRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Screen}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_ScreenSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <ComboBox Grid.Column="1" x:Name="MonitorCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right"
-                                          DisplayMemberPath="Label" SelectedValuePath="Key"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecVisualStyle}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_ArtBg}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_ArtBgSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="ArtBackground" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_ClockFormat}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_ClockFormatSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="Clock24" Content="{DynamicResource S_Clock24h}" GroupName="clock" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="Clock12" Content="{DynamicResource S_Clock12h}" GroupName="clock" Style="{StaticResource Segment}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- 2. INTERACCIÓN -->
-                <StackPanel x:Name="PageBehavior" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavBehavior}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_SecWindow}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_OpenIsland}" Style="{StaticResource RowTitle}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="OpenClick" Content="{DynamicResource S_OnClick}" GroupName="open" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="OpenHover" Content="{DynamicResource S_OnHover}" GroupName="open" Style="{StaticResource Segment}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_AlwaysPresent}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_AlwaysPresentSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="AlwaysPresent" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_TuckMode}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_TuckModeSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <ComboBox Grid.Column="1" x:Name="TuckCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right"
-                                          DisplayMemberPath="Label" SelectedValuePath="Key"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_HideFullscreen}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_HideFullscreenSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="HideInFullscreen" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecControls}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_WheelVol}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_WheelVolSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="WheelVolume" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_ShelfDragOpen}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_ShelfDragOpenSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="ShelfDragOpen" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Hotkeys}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_HotkeysSub}" Style="{StaticResource RowSub}"/>
-                                    <TextBlock x:Name="HotkeysWarnText" Style="{StaticResource RowSub}" Foreground="#FF9F0A" Visibility="Collapsed"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="GlobalHotkeys" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- 3. MÚSICA Y LETRA -->
-                <StackPanel x:Name="PageLyrics" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavLyrics}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_SecSources}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_IgnoreVideo}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_IgnoreVideoSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="IgnoreVideoPlatforms" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_YouTubeVideos}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_YouTubeVideosSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <ComboBox Grid.Column="1" x:Name="YouTubeCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right"
-                                          DisplayMemberPath="Label" SelectedValuePath="Key"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecLyrics}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_LyricsSize}" Style="{StaticResource RowTitle}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="LyricsSizeVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="LyricsSize" Minimum="11" Maximum="20" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_LyricsSide}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_LyricsSideSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="LyricsSide" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_SavedLyrics}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock x:Name="SavedLyricsInfo" Text="—" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Button x:Name="ClearLyricsBtn" Grid.Column="1" Content="{DynamicResource S_Delete}" Style="{StaticResource PlainButton}"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="ClearLyrics_Click"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- 4. AVISOS -->
-                <StackPanel x:Name="PageActivities" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavActivities}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_SecMediaNotices}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_PeekTrack}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_PeekTrackSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="PeekOnTrackChange" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_VolumeNotice}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_VolumeNoticeSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="VolumeNotice" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border x:Name="HideWindowsVolumeSep" Style="{StaticResource Sep}"/>
-                            <Grid x:Name="HideWindowsVolumeRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_HideWinVol}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_HideWinVolSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="HideWindowsVolume" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_AudioNotices}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_AudioNoticesSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="AudioDeviceNotices" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecSystemNotices}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid x:Name="BatteryNoticesRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_BatteryNotices}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_BatteryNoticesSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="BatteryNotices" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border x:Name="BatteryNoticesSep" Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_TimerSound}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_TimerSoundSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="TimerSound" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- 5. AVANZADO (MICROAJUSTES TÉCNICOS) -->
-                <StackPanel x:Name="PageAdvanced" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavAdvanced}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_AdvancedIntro}" Style="{StaticResource PageIntro}"/>
-
-                    <TextBlock Text="{DynamicResource S_SecFineVisual}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_TopOffset}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_TopOffsetSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="TopOffsetVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="TopOffset" Minimum="0" Maximum="60" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid x:Name="BackdropDimRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_DimBg}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_DimBgSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="BackdropDimVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="BackdropDim" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="5"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_WaveColor}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_WaveColorSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="WavesArt" Content="{DynamicResource S_FromArt}" GroupName="waves" Style="{StaticResource Segment}"/>
-                                        <RadioButton x:Name="WavesWhite" Content="{DynamicResource S_White}" GroupName="waves" Style="{StaticResource Segment}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecTimings}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_CollapseDelay}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_CollapseDelaySub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="CollapseDelayVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="CollapseDelay" Minimum="0.1" Maximum="3" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid x:Name="PeekSecondsRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_PeekDuration}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_PeekDurationSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="PeekSecondsVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="PeekSeconds" Minimum="1" Maximum="10" SmallChange="0.5" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="0.5"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid x:Name="WheelStepRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_WheelStep}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_WheelStepSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="WheelStepVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="WheelStep" Minimum="1" Maximum="10" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecSync}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource S_SyncHint}" Style="{StaticResource RowSub}" Margin="20,16,20,0"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_LineSync}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_LineSyncSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="LyricsOffsetVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="LyricsOffset" Minimum="-3" Maximum="5" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_WordSync}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_WordSyncSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="WordOffsetVal" Style="{StaticResource Value}"/>
-                                    <Slider x:Name="WordOffset" Minimum="-3" Maximum="5" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecDiagnostics}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="{DynamicResource S_ErrorLog}" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="{DynamicResource S_ErrorLogSub}" Style="{StaticResource RowSub}"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Content="{DynamicResource S_OpenFolder}" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Click="OpenLog_Click"/>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-
-                <!-- 6. SISTEMA -->
-                <StackPanel x:Name="PageSystem" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavSystem}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_SecGeneral}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Language}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_LanguageSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="LangEs" GroupName="lang" Style="{StaticResource Segment}" Content="Español"/>
-                                        <RadioButton x:Name="LangEn" GroupName="lang" Style="{StaticResource Segment}" Content="English"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_AutoStart}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_AutoStartSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="AutoStart" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Updates}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_UpdatesSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="1" x:Name="CheckUpdates" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock x:Name="UpdateSub" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Button x:Name="UpdateBtn" Click="UpdateAction_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                            <Border Style="{StaticResource Sep}"/>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Guide}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_GuideSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Button Content="{DynamicResource S_GuideBtn}" Click="Guide_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecMaintenance}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_ResetSettings}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_ResetSettingsSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Button x:Name="ResetBtn" Grid.Column="1" Content="{DynamicResource S_ResetBtn}" Style="{StaticResource DestructiveButton}"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="Reset_Click"/>
-                            </Grid>
-                            <Border x:Name="UninstallSep" Style="{StaticResource Sep}"/>
-                            <Grid x:Name="UninstallRow" Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{DynamicResource S_Uninstall}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{DynamicResource S_UninstallSub}" Style="{StaticResource RowSub}"/>
-                                </StackPanel>
-                                <Button Grid.Column="1" Content="{DynamicResource S_UninstallBtn}" Style="{StaticResource PlainButton}"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="Uninstall_Click"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{DynamicResource S_SecAbout}" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource CardBox}" Padding="20,18">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="VersionText" Text="Isla" FontSize="16" FontFamily="{StaticResource SFBold}" FontWeight="Bold"/>
-                                <TextBlock Text="{DynamicResource S_AboutSub}" Style="{StaticResource RowSub}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="GitHub" Style="{StaticResource PlainButton}" Click="OpenRepo_Click"/>
-                                <Button Content="{DynamicResource S_Support}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" Click="OpenSupport_Click"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-
-                <!-- 7. COMENTARIOS / FEEDBACK -->
-                <StackPanel x:Name="PageFeedback" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource S_NavFeedback}" Style="{StaticResource PageHeader}"/>
-                    <TextBlock Text="{DynamicResource S_FeedbackIntro}" Style="{StaticResource PageIntro}"/>
-                    <Grid Margin="2,8,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{DynamicResource S_FbLinksText}" Style="{StaticResource RowSub}" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="{DynamicResource S_Issues}" Style="{StaticResource PlainButton}" Click="OpenIssues_Click"/>
-                            <Button Content="{DynamicResource S_Discussions}" Style="{StaticResource PlainButton}" Margin="8,0,0,0" Click="OpenDiscussions_Click"/>
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Formulario compacto (visible completo sin scroll) -->
-                    <StackPanel x:Name="FbFormPanel" Margin="0,20,0,0">
-
-                        <!-- 4 categorías equitativas con icono Lucide -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <RadioButton x:Name="FbCatIdea" Grid.Column="0" GroupName="fbcat" Style="{StaticResource FbCategoryCard}"
-                                         Tag="{StaticResource SparkleGeo}" Content="{DynamicResource S_FbCatIdea}"
-                                         IsChecked="True" Checked="FbCategory_Checked"/>
-                            <RadioButton x:Name="FbCatBug" Grid.Column="2" GroupName="fbcat" Style="{StaticResource FbCategoryCard}"
-                                         Tag="{StaticResource AlertCircleGeo}" Content="{DynamicResource S_FbCatBug}"
-                                         Checked="FbCategory_Checked"/>
-                            <RadioButton x:Name="FbCatDesign" Grid.Column="4" GroupName="fbcat" Style="{StaticResource FbCategoryCard}"
-                                         Tag="{StaticResource PaletteGeo}" Content="{DynamicResource S_FbCatDesign}"
-                                         Checked="FbCategory_Checked"/>
-                            <RadioButton x:Name="FbCatOther" Grid.Column="6" GroupName="fbcat" Style="{StaticResource FbCategoryCard}"
-                                         Tag="{StaticResource BubbleOutlineGeo}" Content="{DynamicResource S_FbCatOther}"
-                                         Checked="FbCategory_Checked"/>
-                        </Grid>
-
-                        <!-- Bloque 1: Asunto y detalles -->
-                        <Border Style="{StaticResource CardBox}" Padding="20,18">
-                            <StackPanel>
-                                <Border x:Name="FbSubjectFrame" Background="{StaticResource SurfaceBase}" BorderBrush="{StaticResource SurfaceLine}"
-                                        BorderThickness="1" CornerRadius="12" Height="42">
-                                    <Grid>
-                                        <TextBlock x:Name="FbSubjectPlaceholder" Text="{DynamicResource S_FbSubjectPlaceholder}" FontSize="13.5" Foreground="#5A5A64"
-                                                   Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                        <TextBox x:Name="FbSubjectBox" Style="{StaticResource DarkTextBox}" FontSize="13.5" Padding="14,5" MaxLength="120"
-                                                 VerticalContentAlignment="Center"
-                                                 TextChanged="FbInput_TextChanged" GotKeyboardFocus="FbInput_FocusChanged" LostKeyboardFocus="FbInput_FocusChanged"/>
-                                    </Grid>
-                                </Border>
-
-                                <Grid Margin="2,16,2,8">
-                                    <TextBlock Text="{DynamicResource S_FbMessageLabel}" FontSize="13" Foreground="{StaticResource TextSub}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock x:Name="FbMinHintText" FontSize="12.5" Foreground="#FF9F0A" Margin="0,0,10,0" Visibility="Collapsed"/>
-                                        <TextBlock x:Name="FbCharCount" Text="0 / 1000" FontSize="12.5" Foreground="#63636B" Typography.NumeralAlignment="Tabular"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Border x:Name="FbMessageFrame" Background="{StaticResource SurfaceBase}" BorderBrush="{StaticResource SurfaceLine}"
-                                        BorderThickness="1" CornerRadius="12" Height="120">
-                                    <Grid>
-                                        <TextBlock x:Name="FbMessagePlaceholder" FontSize="13.5" Foreground="#5A5A64"
-                                                   Margin="14,11,14,0" TextWrapping="Wrap" IsHitTestVisible="False"/>
-                                        <TextBox x:Name="FbMessageBox" Style="{StaticResource DarkTextBox}" AcceptsReturn="True" TextWrapping="Wrap"
-                                                 MaxLength="1000" VerticalScrollBarVisibility="Auto"
-                                                 TextChanged="FbInput_TextChanged" GotKeyboardFocus="FbInput_FocusChanged" LostKeyboardFocus="FbInput_FocusChanged"/>
-                                    </Grid>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Bloque 2: Opcional y privacidad -->
-                        <Border Style="{StaticResource CardBox}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <!-- Experiencia: ToggleButton desmarcable para ser realmente opcional -->
-                                <Grid Style="{StaticResource Row}" Margin="20,14,18,14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{DynamicResource S_FeedbackExperience}" Style="{StaticResource RowTitle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ToggleButton x:Name="FbMoodGreat" Content="{DynamicResource S_FbMoodGreat}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
-                                            <ToggleButton x:Name="FbMoodGood" Content="{DynamicResource S_FbMoodGood}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
-                                            <ToggleButton x:Name="FbMoodOk" Content="{DynamicResource S_FbMoodOk}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
-                                            <ToggleButton x:Name="FbMoodBad" Content="{DynamicResource S_FbMoodBad}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
+                    <Grid Margin="28,14,36,28">
+                        <StackPanel x:Name="PageAppearance">
+                            <TextBlock Text="{DynamicResource S_NavAppearance}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_IntroAppearance}" Style="{StaticResource PageIntro}"/>
+                            <TextBlock Text="{DynamicResource S_SecPositionSize}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Position}" Style="{StaticResource RowTitle}"/>
                                         </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="PosLeft" GroupName="pos" Style="{StaticResource Segment}" Content="{DynamicResource S_Left}"/>
+                                                <RadioButton x:Name="PosCenter" GroupName="pos" Style="{StaticResource Segment}" Content="{DynamicResource S_Center}"/>
+                                                <RadioButton x:Name="PosRight" GroupName="pos" Style="{StaticResource Segment}" Content="{DynamicResource S_Right}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border x:Name="MonitorSep" Style="{StaticResource Sep}"/>
+                                    <Grid x:Name="MonitorRow" Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Screen}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_ScreenSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" x:Name="MonitorCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right" DisplayMemberPath="Label" SelectedValuePath="Key"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Size}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="SizeS" GroupName="size" Style="{StaticResource Segment}" Content="{DynamicResource S_Small}"/>
+                                                <RadioButton x:Name="SizeM" GroupName="size" Style="{StaticResource Segment}" Content="{DynamicResource S_Normal}"/>
+                                                <RadioButton x:Name="SizeL" GroupName="size" Style="{StaticResource Segment}" Content="{DynamicResource S_Large}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_TopOffset}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="TopOffsetVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="TopOffset" Minimum="0" Maximum="60" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecVisualStyle}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_ArtBg}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_ArtBgSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="ArtBackground" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Grid x:Name="BackdropDimRow" Style="{StaticResource SubRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_DimBg}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_DimBgSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="BackdropDimVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="BackdropDim" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="5"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_WaveColor}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="WavesArt" GroupName="waves" Style="{StaticResource Segment}" Content="{DynamicResource S_FromArt}"/>
+                                                <RadioButton x:Name="WavesWhite" GroupName="waves" Style="{StaticResource Segment}" Content="{DynamicResource S_White}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_ClockFormat}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="Clock24" GroupName="clock" Style="{StaticResource Segment}" Content="{DynamicResource S_Clock24h}"/>
+                                                <RadioButton x:Name="Clock12" GroupName="clock" Style="{StaticResource Segment}" Content="{DynamicResource S_Clock12h}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PageBehavior" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S_NavBehavior}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_IntroBehavior}" Style="{StaticResource PageIntro}"/>
+                            <TextBlock Text="{DynamicResource S_SecOpenClose}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_OpenIsland}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="OpenClick" GroupName="open" Style="{StaticResource Segment}" Content="{DynamicResource S_OnClick}"/>
+                                                <RadioButton x:Name="OpenHover" GroupName="open" Style="{StaticResource Segment}" Content="{DynamicResource S_OnHover}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_CollapseDelay}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_CollapseDelaySub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="CollapseDelayVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="CollapseDelay" Minimum="0.1" Maximum="3" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecHide}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_AlwaysPresent}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_AlwaysPresentSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="AlwaysPresent" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_TuckMode}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_TuckModeSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" x:Name="TuckCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right" DisplayMemberPath="Label" SelectedValuePath="Key"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_HideFullscreen}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_HideFullscreenSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="HideInFullscreen" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecGestures}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_WheelVol}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_WheelVolSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="WheelVolume" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Grid x:Name="WheelStepRow" Style="{StaticResource SubRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_WheelStep}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="WheelStepVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="WheelStep" Minimum="1" Maximum="10" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_ShelfDragOpen}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_ShelfDragOpenSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="ShelfDragOpen" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Hotkeys}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_HotkeysSub}" Style="{StaticResource RowSub}"/>
+                                            <TextBlock x:Name="HotkeysWarnText" Style="{StaticResource RowSub}" Foreground="#FF9F0A" Visibility="Collapsed"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="GlobalHotkeys" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PageLyrics" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S_NavLyrics}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_IntroLyrics}" Style="{StaticResource PageIntro}"/>
+                            <TextBlock Text="{DynamicResource S_SecSources}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_IgnoreVideo}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_IgnoreVideoSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="IgnoreVideoPlatforms" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_YouTubeVideos}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_YouTubeVideosSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" x:Name="YouTubeCombo" Style="{StaticResource DarkCombo}" HorizontalAlignment="Right" DisplayMemberPath="Label" SelectedValuePath="Key"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecLyrics}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_LyricsSide}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_LyricsSideSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="LyricsSide" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_LyricsSize}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="LyricsSizeVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="LyricsSize" Minimum="11" Maximum="20" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_SavedLyrics}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock x:Name="SavedLyricsInfo" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <Button x:Name="ClearLyricsBtn" Grid.Column="1" Content="{DynamicResource S_Delete}" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ClearLyrics_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecSync}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_LineSync}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_LineSyncSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="LyricsOffsetVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="LyricsOffset" Minimum="-3" Maximum="5" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_WordSync}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_WordSyncSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="WordOffsetVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="WordOffset" Minimum="-3" Maximum="5" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SyncHint}" Style="{StaticResource RowSub}" Margin="4,12,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PageActivities" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S_NavActivities}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_IntroActivities}" Style="{StaticResource PageIntro}"/>
+                            <TextBlock Text="{DynamicResource S_SecMediaNotices}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_PeekTrack}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_PeekTrackSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="PeekOnTrackChange" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Grid x:Name="PeekSecondsRow" Style="{StaticResource SubRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_PeekDuration}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock x:Name="PeekSecondsVal" Style="{StaticResource Value}"/>
+                                            <Slider x:Name="PeekSeconds" Minimum="1" Maximum="10" SmallChange="0.5" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="0.5"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_VolumeNotice}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_VolumeNoticeSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="VolumeNotice" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border x:Name="HideWindowsVolumeSep" Style="{StaticResource Sep}"/>
+                                    <Grid x:Name="HideWindowsVolumeRow" Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_HideWinVol}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_HideWinVolSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="HideWindowsVolume" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_AudioNotices}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_AudioNoticesSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="AudioDeviceNotices" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecSystemNotices}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_TimerSound}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_TimerSoundSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="TimerSound" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border x:Name="BatteryNoticesSep" Style="{StaticResource Sep}"/>
+                                    <Grid x:Name="BatteryNoticesRow" Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_BatteryNotices}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_BatteryNoticesSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="BatteryNotices" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PageSystem" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S_NavSystem}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_IntroSystem}" Style="{StaticResource PageIntro}"/>
+                            <TextBlock Text="{DynamicResource S_SecGeneral}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Language}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="LangEs" GroupName="lang" Style="{StaticResource Segment}" Content="Español"/>
+                                                <RadioButton x:Name="LangEn" GroupName="lang" Style="{StaticResource Segment}" Content="English"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_AutoStart}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="AutoStart" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Guide}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_GuideSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource S_GuideBtn}" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Guide_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecUpdates}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock x:Name="UpdateTitle" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock x:Name="UpdateSub" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <Button x:Name="UpdateBtn" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="UpdateAction_Click"/>
+                                    </Grid>
+                                    <Border x:Name="UpdateNotes" Background="{StaticResource SurfaceBase}" CornerRadius="14" Padding="18,14" Margin="22,0,20,20" Visibility="Collapsed">
+                                        <TextBlock x:Name="UpdateNotesText" FontSize="13" LineHeight="20" Foreground="#C8C8CE" TextWrapping="Wrap"/>
                                     </Border>
-                                </Grid>
-                                <Border Style="{StaticResource Sep}"/>
-                                <Grid Style="{StaticResource Row}" Margin="20,14,18,14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="206"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="{DynamicResource S_FbContact}" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock Text="{DynamicResource S_FbContactSub}" Style="{StaticResource RowSub}"/>
-                                    </StackPanel>
-                                    <Border x:Name="FbContactFrame" Grid.Column="1" Background="{StaticResource SurfaceBase}" BorderBrush="{StaticResource SurfaceLine}"
-                                            BorderThickness="1" CornerRadius="12" Height="42" VerticalAlignment="Center">
-                                        <Grid>
-                                            <TextBlock x:Name="FbContactPlaceholder" Text="{DynamicResource S_FbContactPlaceholder}" FontSize="13" Foreground="#5A5A64"
-                                                       Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                            <TextBox x:Name="FbContactBox" Style="{StaticResource DarkTextBox}" FontSize="13.5" Padding="14,5" MaxLength="120"
-                                                     VerticalContentAlignment="Center"
-                                                     TextChanged="FbInput_TextChanged" GotKeyboardFocus="FbInput_FocusChanged" LostKeyboardFocus="FbInput_FocusChanged"/>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Updates}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_UpdatesSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="CheckUpdates" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_SecMaintenance}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_ErrorLog}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_ErrorLogSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource S_OpenFolder}" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OpenLog_Click"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_ResetSettings}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_ResetSettingsSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <Button x:Name="ResetBtn" Grid.Column="1" Content="{DynamicResource S_ResetBtn}" Style="{StaticResource DestructiveButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Reset_Click"/>
+                                    </Grid>
+                                    <Border x:Name="UninstallSep" Style="{StaticResource Sep}"/>
+                                    <Grid x:Name="UninstallRow" Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_Uninstall}" Style="{StaticResource RowTitle}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource S_UninstallBtn}" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Uninstall_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PageFeedback" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S_NavFeedback}" Style="{StaticResource PageHeader}"/>
+                            <TextBlock Text="{DynamicResource S_FeedbackIntro}" Style="{StaticResource PageIntro}"/>
+                            <StackPanel x:Name="FbFormPanel" Margin="0,26,0,0">
+                                <UniformGrid Rows="1">
+                                    <RadioButton x:Name="FbCatIdea" GroupName="fbcat" Style="{StaticResource FbCategoryCard}" Tag="{StaticResource SparkleGeo}" Content="{DynamicResource S_FbCatIdea}" IsChecked="True" Margin="0,0,5,0" Checked="FbCategory_Checked"/>
+                                    <RadioButton x:Name="FbCatBug" GroupName="fbcat" Style="{StaticResource FbCategoryCard}" Tag="{StaticResource AlertCircleGeo}" Content="{DynamicResource S_FbCatBug}" Margin="5,0,5,0" Checked="FbCategory_Checked"/>
+                                    <RadioButton x:Name="FbCatDesign" GroupName="fbcat" Style="{StaticResource FbCategoryCard}" Tag="{StaticResource PaletteGeo}" Content="{DynamicResource S_FbCatDesign}" Margin="5,0,5,0" Checked="FbCategory_Checked"/>
+                                    <RadioButton x:Name="FbCatOther" GroupName="fbcat" Style="{StaticResource FbCategoryCard}" Tag="{StaticResource BubbleOutlineGeo}" Content="{DynamicResource S_FbCatOther}" Margin="5,0,0,0" Checked="FbCategory_Checked"/>
+                                </UniformGrid>
+                                <Border x:Name="FbMessageFrame" Background="{StaticResource SurfaceElevated}" BorderBrush="{StaticResource SurfaceLine}" BorderThickness="1" CornerRadius="20" Height="128" Margin="0,14,0,0">
+                                    <Grid>
+                                        <TextBlock x:Name="FbMessagePlaceholder" FontSize="14.5" Foreground="#7A7A84" Margin="22,18,22,0" TextWrapping="Wrap" IsHitTestVisible="False"/>
+                                        <TextBox x:Name="FbMessageBox" Style="{StaticResource DarkTextBox}" FontSize="14.5" Padding="22,18" Margin="0,0,0,32" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1000" VerticalScrollBarVisibility="Auto" TextChanged="FbInput_TextChanged" GotKeyboardFocus="FbInput_FocusChanged" LostKeyboardFocus="FbInput_FocusChanged"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,22,12">
+                                            <TextBlock x:Name="FbMinHintText" FontSize="12.5" Foreground="#FF9F0A" Margin="0,0,12,0" Visibility="Collapsed"/>
+                                            <TextBlock x:Name="FbCharCount" Text="0 / 1000" FontSize="12.5" Foreground="#6E6E78" Typography.NumeralAlignment="Tabular"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{DynamicResource S_FbOptional}" Style="{StaticResource SectionTitle}"/>
+                                <Border Style="{StaticResource CardBox}">
+                                    <StackPanel>
+                                        <Grid Style="{StaticResource Row}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                                <TextBlock Text="{DynamicResource S_FbContact}" Style="{StaticResource RowTitle}"/>
+                                                <TextBlock Text="{DynamicResource S_FbContactSub}" Style="{StaticResource RowSub}"/>
+                                            </StackPanel>
+                                            <Border x:Name="FbContactFrame" Grid.Column="1" Width="270" Height="42" Background="{StaticResource SurfaceBase}" BorderBrush="{StaticResource SurfaceLine}" BorderThickness="1" CornerRadius="12" VerticalAlignment="Center">
+                                                <Grid>
+                                                    <TextBlock x:Name="FbContactPlaceholder" Text="{DynamicResource S_FbContactPlaceholder}" FontSize="13.5" Foreground="#6E6E78" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                                    <TextBox x:Name="FbContactBox" Style="{StaticResource DarkTextBox}" Padding="14,5" MaxLength="120" VerticalContentAlignment="Center" TextChanged="FbInput_TextChanged" GotKeyboardFocus="FbInput_FocusChanged" LostKeyboardFocus="FbInput_FocusChanged"/>
+                                                </Grid>
+                                            </Border>
                                         </Grid>
-                                    </Border>
-                                </Grid>
-                                <Border Style="{StaticResource Sep}"/>
-                                <Grid Style="{StaticResource Row}" Margin="20,14,18,14">
+                                        <Border Style="{StaticResource Sep}"/>
+                                        <Grid Style="{StaticResource Row}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                                <TextBlock Text="{DynamicResource S_FeedbackExperience}" Style="{StaticResource RowTitle}"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Style="{StaticResource SegmentHost}" HorizontalAlignment="Right">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ToggleButton x:Name="FbMoodGreat" Content="{DynamicResource S_FbMoodGreat}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
+                                                    <ToggleButton x:Name="FbMoodGood" Content="{DynamicResource S_FbMoodGood}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
+                                                    <ToggleButton x:Name="FbMoodOk" Content="{DynamicResource S_FbMoodOk}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
+                                                    <ToggleButton x:Name="FbMoodBad" Content="{DynamicResource S_FbMoodBad}" Style="{StaticResource SegmentToggle}" Click="FbMood_Click"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <Border Style="{StaticResource Sep}"/>
+                                        <Grid Style="{StaticResource Row}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                                <TextBlock Text="{DynamicResource S_FbTechInfo}" Style="{StaticResource RowTitle}"/>
+                                                <TextBlock x:Name="FbTechSummaryText" Text="—" Style="{StaticResource RowSub}"/>
+                                            </StackPanel>
+                                            <CheckBox Grid.Column="1" x:Name="FbIncludeTech" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <Border x:Name="FbLogSep" Style="{StaticResource Sep}"/>
+                                        <Grid x:Name="FbLogRow" Style="{StaticResource Row}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                                <TextBlock Text="{DynamicResource S_FbIncludeLog}" Style="{StaticResource RowTitle}"/>
+                                                <TextBlock Text="{DynamicResource S_FbIncludeLogSub}" Style="{StaticResource RowSub}"/>
+                                            </StackPanel>
+                                            <CheckBox Grid.Column="1" x:Name="FbIncludeLog" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border x:Name="FbErrorCard" Style="{StaticResource CardBox}" Padding="22,18" Margin="0,18,0,0" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S_FbErrorTitle}" FontSize="14.5" FontWeight="SemiBold" Foreground="#FF6961"/>
+                                        <TextBlock Text="{DynamicResource S_FbErrorSub}" Style="{StaticResource RowSub}" Margin="0,5,0,14"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="{DynamicResource S_FbRetry}" Style="{StaticResource AccentButton}" Click="FbSend_Click"/>
+                                            <Button Content="{DynamicResource S_FbOpenIssue}" Style="{StaticResource PlainButton}" Margin="10,0,0,0" Click="FbOpenIssue_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Grid Margin="4,24,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Text="{DynamicResource S_FbTechInfo}" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock x:Name="FbTechSummaryText" Text="—" Style="{StaticResource RowSub}"/>
-                                    </StackPanel>
-                                    <CheckBox Grid.Column="1" x:Name="FbIncludeTech" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right"/>
-                                </Grid>
-                                <!-- Fila contextual: aparece solo cuando el usuario reporta un Error -->
-                                <Border x:Name="FbLogSep" Style="{StaticResource Sep}" Visibility="Collapsed"/>
-                                <Grid x:Name="FbLogRow" Style="{StaticResource Row}" Margin="20,14,18,14" Visibility="Collapsed">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Text="{DynamicResource S_FbIncludeLog}" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock Text="{DynamicResource S_FbIncludeLogSub}" Style="{StaticResource RowSub}"/>
-                                    </StackPanel>
-                                    <CheckBox Grid.Column="1" x:Name="FbIncludeLog" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{DynamicResource S_FbPrivacyNote}" Style="{StaticResource RowSub}" Margin="0,0,32,0" VerticalAlignment="Center"/>
+                                    <Button x:Name="FbSendBtn" Grid.Column="1" Content="{DynamicResource S_FbSendBtn}" Style="{StaticResource AccentButton}" IsEnabled="False" Click="FbSend_Click"/>
                                 </Grid>
                             </StackPanel>
-                        </Border>
+                            <Border x:Name="FbSuccessCard" Style="{StaticResource CardBox}" Padding="32,44" Margin="0,26,0,0" Visibility="Collapsed">
+                                <StackPanel HorizontalAlignment="Center" MaxWidth="440">
+                                    <Border Width="52" Height="52" CornerRadius="26" Background="#1F30D158" HorizontalAlignment="Center" Margin="0,0,0,18">
+                                        <Viewbox Width="24" Height="24" Margin="0" VerticalAlignment="Center">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="{StaticResource CheckGeo}" Stroke="#30D158" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Border>
+                                    <TextBlock Text="{DynamicResource S_FbSentTitle}" FontSize="21" FontFamily="{StaticResource SFBold}" FontWeight="Bold" TextAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_FbSentSub}" Style="{StaticResource RowSub}" TextAlignment="Center" Margin="0,8,0,10"/>
+                                    <TextBlock x:Name="FbSuccessMeta" FontSize="12.5" Foreground="#7A7A84" TextAlignment="Center" Margin="0,0,0,22"/>
+                                    <Button Content="{DynamicResource S_FbSendAnother}" Style="{StaticResource PlainButton}" HorizontalAlignment="Center" Click="FbReset_Click"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
-                        <!-- Barra de envío siempre visible -->
-                        <Border x:Name="FbErrorCard" Style="{StaticResource CardBox}" Padding="20,18" Margin="0,12,0,0" Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource S_FbErrorTitle}" FontSize="13" FontFamily="{StaticResource SFBold}" FontWeight="Bold" Foreground="#FF6961"/>
-                                <TextBlock Text="{DynamicResource S_FbErrorSub}" Style="{StaticResource RowSub}" TextWrapping="Wrap" Margin="0,4,0,10"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="{DynamicResource S_FbRetry}" Style="{StaticResource AccentButton}" Padding="14,6" Click="FbSend_Click"/>
-                                    <Button Content="{DynamicResource S_FbOpenIssue}" Style="{StaticResource PlainButton}" Padding="14,6" Margin="8,0,0,0" Click="FbOpenIssue_Click"/>
+                        <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Margin="2,4,0,0">
+                                <Image Source="pack://application:,,,/Isla.png" Width="76" Height="76" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Isla" FontSize="32" FontFamily="{StaticResource SFBold}" FontWeight="Bold"/>
+                                    <TextBlock x:Name="VersionText" FontSize="14" Foreground="{StaticResource TextSub}" Margin="1,2,0,0"/>
                                 </StackPanel>
                             </StackPanel>
-                        </Border>
-                        <Grid Margin="4,12,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{DynamicResource S_FbPrivacyNote}" FontSize="12.5" Foreground="#71717A" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-                            <Button x:Name="FbSendBtn" Grid.Column="1" Content="{DynamicResource S_FbSendBtn}" Style="{StaticResource AccentButton}"
-                                    Padding="16,7" IsEnabled="False" Click="FbSend_Click"/>
-                        </Grid>
-                    </StackPanel>
-
-                    <!-- Estado de confirmación personal tras enviar -->
-                    <Border x:Name="FbSuccessCard" Style="{StaticResource CardBox}" Padding="24,26" Margin="0,14,0,0" Visibility="Collapsed">
-                        <StackPanel HorizontalAlignment="Center" MaxWidth="400">
-                            <Border Width="44" Height="44" CornerRadius="22" Background="#1F30D158" BorderBrush="#4830D158" BorderThickness="1"
-                                    HorizontalAlignment="Center" Margin="0,0,0,13">
-                                <Path Data="{StaticResource CheckGeo}" Width="19" Height="19" Stretch="Uniform"
-                                      Stroke="#30D158" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource S_AboutSub}" Style="{StaticResource PageIntro}" Margin="3,18,0,0"/>
+                            <Border CornerRadius="22" BorderThickness="1" BorderBrush="#4DFB923C" Padding="26,24" Margin="0,26,0,0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Offset="0" Color="#33200E"/>
+                                        <GradientStop Offset="1" Color="#17110D"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="52" Height="52" CornerRadius="17" Background="#2EFB923C" VerticalAlignment="Center" Margin="0,0,20,0">
+                                        <Viewbox Width="27" Height="27" Margin="0" VerticalAlignment="Center">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="{StaticResource CoffeeGeo}" Stroke="#FDBA74" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,26,0">
+                                        <TextBlock Text="{DynamicResource S_SupportTitle}" FontSize="17" FontFamily="{StaticResource SFBold}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{DynamicResource S_SupportSub}" Style="{StaticResource RowSub}" Foreground="#C9B8AB" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="{DynamicResource S_SupportBtn}" Style="{StaticResource CoffeeButton}" VerticalAlignment="Center" Click="OpenSupport_Click"/>
+                                </Grid>
                             </Border>
-                            <TextBlock Text="{DynamicResource S_FbSentTitle}" FontSize="20" FontFamily="{StaticResource SFBold}" FontWeight="Bold"
-                                       Foreground="#F5F5F7" HorizontalAlignment="Center" TextAlignment="Center"/>
-                            <TextBlock Text="{DynamicResource S_FbSentSub}" Style="{StaticResource RowSub}" HorizontalAlignment="Center"
-                                       TextAlignment="Center" Margin="0,6,0,14"/>
-                            <Border Background="{StaticResource SurfaceBase}" BorderBrush="{StaticResource SurfaceLine}" BorderThickness="1"
-                                    CornerRadius="12" Padding="12,6" HorizontalAlignment="Center" Margin="0,0,0,18">
-                                <TextBlock x:Name="FbSuccessMeta" FontSize="13" Foreground="#B4B4BE" TextAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource S_SecLinks}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Button Style="{StaticResource LinkRow}" Content="{DynamicResource S_LinkWeb}" Tag="LinkWeb" Click="Link_Click"/>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Button Style="{StaticResource LinkRow}" Content="{DynamicResource S_LinkNews}" Tag="LinkNews" Click="Link_Click"/>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Button Style="{StaticResource LinkRow}" Content="{DynamicResource S_LinkCode}" Tag="LinkCode" Click="Link_Click"/>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Button Style="{StaticResource LinkRow}" Content="{DynamicResource S_LinkIssue}" Tag="LinkIssue" Click="Link_Click"/>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Button Style="{StaticResource LinkRow}" Content="{DynamicResource S_LinkPrivacy}" Tag="LinkPrivacy" Click="Link_Click"/>
+                                </StackPanel>
                             </Border>
-                            <Button Content="{DynamicResource S_FbSendAnother}" Style="{StaticResource PlainButton}"
-                                    HorizontalAlignment="Center" Padding="16,7" Click="FbReset_Click"/>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
-
                     </Grid>
                 </ScrollViewer>
             </Grid>

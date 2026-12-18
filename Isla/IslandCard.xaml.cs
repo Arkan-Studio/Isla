@@ -46,15 +46,18 @@ public partial class IslandCard : Window
     }
 
     /// <summary>Notas de la versión: admite los títulos, viñetas y negritas del CHANGELOG.</summary>
-    public void Notes(string? markdown)
+    public void Notes(string? markdown) =>
+        NotesBox.Visibility = FillNotes(NotesText, markdown) ? Visibility.Visible : Visibility.Collapsed;
+
+    internal static bool FillNotes(TextBlock target, string? markdown)
     {
-        NotesText.Inlines.Clear();
+        target.Inlines.Clear();
         bool any = false;
         foreach (string raw in (markdown ?? "").Replace("\r", "").Split('\n'))
         {
             string line = raw.Trim();
             if (line.Length == 0) continue;
-            if (any) NotesText.Inlines.Add(new LineBreak());
+            if (any) target.Inlines.Add(new LineBreak());
             any = true;
             bool heading = line.StartsWith('#');
             if (heading) line = line.TrimStart('#').Trim();
@@ -62,9 +65,9 @@ public partial class IslandCard : Window
             string[] parts = line.Replace("`", "").Split("**");
             for (int i = 0; i < parts.Length; i++)
                 if (parts[i].Length > 0)
-                    NotesText.Inlines.Add(new Run(parts[i]) { FontWeight = heading || i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
+                    target.Inlines.Add(new Run(parts[i]) { FontWeight = heading || i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
         }
-        NotesBox.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        return any;
     }
 
     public void Progress(double? value)
