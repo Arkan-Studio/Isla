@@ -13,7 +13,7 @@
   <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.1.0-0A84FF?style=flat-square" alt="Versión 1.1.0" /></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-1E1E22?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/.NET-10%20WPF-1E1E22?style=flat-square" alt=".NET 10 WPF" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-30D158?style=flat-square" alt="Licencia MIT" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-C%C3%B3digo%20Disponible-0A84FF?style=flat-square" alt="Licencia de Código Disponible (Uso Personal)" /></a>
   <img src="https://img.shields.io/badge/Telemetr%C3%ADa-0%25-30D158?style=flat-square" alt="0% Telemetría" />
 </p>
 
@@ -27,7 +27,7 @@ Isla vive discretamente en el borde superior de tu pantalla y se expande solo cu
 - **Estante rápido de archivos** — Arrastra cualquier archivo al borde superior para guardarlo temporalmente y sacarlo después hacia otra ventana o aplicación.
 - **Audio y micrófono al instante** — Cambia de salida de audio, silencia el micrófono y recibe avisos fluidos al conectar auriculares o ajustar el volumen del sistema.
 - **Temporizador, cronómetro y utilidades** — Reloj integrado, recorte rápido de pantalla y modo *No suspender* sin abrir ventanas extra.
-- **Ligero, nativo y privado** — Construido en C# / WPF sobre .NET 10, sin Electron, sin anuncios, sin telemetría oculta y 100 % código abierto.
+- **Ligero, nativo y privado** — Construido en C# / WPF sobre .NET 10, sin Electron, sin anuncios, sin telemetría oculta y con código público y auditable.
 - **Bilingüe (Español / English)** — Cambia el idioma de toda la interfaz en tiempo real desde Ajustes.
 
 ---
@@ -98,7 +98,7 @@ Isla/
 ├── Brand/                 # Manual de marca y assets oficiales de ARKAN
 ├── CONTRIBUTING.md        # Guía para contribuir
 ├── SECURITY.md            # Política de seguridad
-└── LICENSE                # Licencia MIT
+└── LICENSE                # Licencia de código disponible (uso personal, todos los derechos reservados)
 ```
 
 ---
@@ -113,5 +113,5 @@ Isla/
 ---
 
 <p align="center">
-  Hecho con cuidado por <strong><a href="https://github.com/Arkan-Studio">Arkan Studio</a></strong> · Licencia <a href="./LICENSE">MIT</a>
+  Hecho con cuidado por <strong><a href="https://github.com/Arkan-Studio">Arkan Studio</a></strong> · <a href="./LICENSE">Código disponible · Uso personal (Todos los derechos reservados)</a>
 </p>

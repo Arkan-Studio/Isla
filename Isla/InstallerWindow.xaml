@@ -1265,7 +1265,7 @@
                                             </RadioButton.RenderTransform>
                                             <StackPanel>
                                                 <TextBlock x:Name="Feat3Title" Text="Ligero y privado" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#FAFAFC"/>
-                                                <TextBlock x:Name="Feat3Sub" Text="Nativo en Windows, sin telemetría y de código abierto." Foreground="#8E8E96" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="15.5"/>
+                                                <TextBlock x:Name="Feat3Sub" Text="Nativo en Windows, sin telemetría y código auditable." Foreground="#8E8E96" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="15.5"/>
                                             </StackPanel>
                                         </RadioButton>
                                     </Grid>
@@ -1634,7 +1634,7 @@
                                                         </Border>
                                                     </Grid>
 
-                                                    <!-- Destacado prominente de Código Abierto -->
+                                                    <!-- Destacado prominente de Código Auditable -->
                                                     <Border CornerRadius="13" Background="#101520" BorderBrush="#480A84FF" BorderThickness="1" Padding="15,12">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -1648,12 +1648,12 @@
                                                                 </Viewbox>
                                                             </Border>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                                <TextBlock x:Name="Spec4Val" Text="100 % Código abierto" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#FAFAFC"/>
+                                                                <TextBlock x:Name="Spec4Val" Text="Código fuente público" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#FAFAFC"/>
                                                                 <TextBlock x:Name="Spec4Lbl" Text="Auditable, gratuito y sin anuncios." FontSize="11" Foreground="#9A9AA4" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                                             </StackPanel>
                                                             <Border Grid.Column="2" CornerRadius="7" Background="#16FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
                                                                     Padding="8,4" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                                <TextBlock Text="OPEN SOURCE" FontSize="9" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#54A8FF"/>
+                                                                <TextBlock Text="AUDITABLE" FontSize="9" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold" Foreground="#54A8FF"/>
                                                             </Border>
                                                         </Grid>
                                                     </Border>
@@ -2552,7 +2552,7 @@
                                 </Viewbox>
                                 <TextBlock Text="ARKAN" FontSize="10.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold"
                                            Foreground="#71717A" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="FooterHintText" Text="·  Versión 1.1.0 · Gratuito y de código abierto"
+                                <TextBlock x:Name="FooterHintText" Text="·  Versión 1.1.0 · Gratuito y código auditable"
                                            Foreground="#52525B" FontSize="11.5" VerticalAlignment="Center"/>
                             </StackPanel>
 

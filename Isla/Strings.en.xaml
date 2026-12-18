@@ -182,7 +182,7 @@
     <sys:String x:Key="S_UninstallSub">Opens the Isla by ARKAN uninstaller</sys:String>
     <sys:String x:Key="S_UninstallBtn">Uninstall</sys:String>
     <sys:String x:Key="S_SecAbout">ABOUT</sys:String>
-    <sys:String x:Key="S_AboutSub">Free and open source for Windows.</sys:String>
+    <sys:String x:Key="S_AboutSub">Free with public, auditable code for Windows.</sys:String>
     <sys:String x:Key="S_Support">Support</sys:String>
 
     <sys:String x:Key="S_FeedbackIntro">Share ideas, bugs, or visual tweaks. Every message helps make Isla better.</sys:String>

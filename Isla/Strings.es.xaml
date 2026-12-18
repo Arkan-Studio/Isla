@@ -182,7 +182,7 @@
     <sys:String x:Key="S_UninstallSub">Abre el desinstalador de Isla by ARKAN</sys:String>
     <sys:String x:Key="S_UninstallBtn">Desinstalar</sys:String>
     <sys:String x:Key="S_SecAbout">ACERCA DE</sys:String>
-    <sys:String x:Key="S_AboutSub">Código abierto y gratuito para Windows.</sys:String>
+    <sys:String x:Key="S_AboutSub">Gratuito y con código público auditable para Windows.</sys:String>
     <sys:String x:Key="S_Support">Apoyar</sys:String>
 
     <sys:String x:Key="S_FeedbackIntro">Cuéntanos ideas, errores o mejoras visuales. Cada mensaje nos ayuda a mejorar Isla.</sys:String>

@@ -1,21 +1,122 @@
-MIT License
+Isla Source-Available Personal License (All Rights Reserved)
+Licencia de Código Disponible para Uso Personal de Isla (Todos los derechos reservados)
 
-Copyright (c) 2026 Arkan Studio
+Copyright (c) 2026 Arkan Studio (David Muñoz).
+All rights reserved / Todos los derechos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+================================================================================
+ESPAÑOL
+================================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Este software y su código fuente ("Isla" o el "Software") son propiedad exclusiva
+de Arkan Studio. El código se publica de forma visible con fines de transparencia,
+auditoría de seguridad y uso personal, pero NO es software de licencia permisiva
+ni de libre redistribución.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. LO QUE SÍ ESTÁ PERMITIDO
+   Se te concede un permiso personal, limitado, no exclusivo, intransferible y
+   revocable para:
+   a) Descargar, instalar y utilizar las compilaciones oficiales de Isla de forma
+      gratuita para uso personal y no comercial.
+   b) Ver, leer, inspeccionar y auditar el código fuente para verificar su
+      funcionamiento y privacidad.
+   c) Clonar, compilar y modificar el código fuente estrictamente de forma local
+      en tu propio equipo, únicamente para tu uso personal, estudio o pruebas.
+   d) Hacer fork del repositorio en GitHub exclusivamente con el fin de probar
+      cambios locales o enviar Pull Requests al repositorio oficial
+      (Arkan-Studio/Isla).
+
+2. LO QUE NO ESTÁ PERMITIDO (sin permiso previo por escrito de Arkan Studio)
+   a) Sin redistribución ni publicaciones derivadas: NO puedes redistribuir,
+      republicar, alojar, empaquetar, distribuir ni ofrecer descargas del
+      Software (original o modificado), sus binarios, instaladores o proyectos
+      derivados, ni siquiera de forma gratuita o bajo otra licencia de código
+      abierto. La distribución pública de Isla corresponde exclusivamente a
+      Arkan Studio.
+   b) Sin uso comercial ni lucro: NO puedes vender, sublicenciar, monetizar,
+      incluir en productos comerciales ni obtener beneficio económico directo o
+      indirecto a partir del Software o de cualquier parte de su código fuente.
+   c) Sin uso de marca ni suplantación: NO puedes utilizar los nombres "Isla",
+      "Arkan" o "Arkan Studio", ni los logotipos o recursos en la carpeta
+      "Brand/", para distribuir versiones no oficiales o insinuar afiliación.
+
+3. PROPIEDAD INTELECTUAL Y CONTRIBUCIONES
+   Todos los derechos de autor, código fuente, diseño, marca y demás derechos
+   de propiedad intelectual pertenecen exclusivamente a Arkan Studio.
+   Si envías voluntariamente un Pull Request o contribución al repositorio
+   oficial, concedes a Arkan Studio una licencia perpetua, mundial, gratuita e
+   irrevocable para usar, modificar, distribuir e integrar tu contribución como
+   parte oficial de Isla bajo esta o futuras licencias.
+
+4. COMPONENTES DE TERCEROS
+   Esta licencia aplica únicamente al código y recursos propios de Isla y Arkan
+   Studio. Los componentes de terceros conservan sus propias licencias:
+   - NAudio.Wasapi: Licencia MIT.
+   - Tipografía Geist (Isla/Fonts/*.ttf): SIL Open Font License 1.1.
+
+5. EXENCIÓN DE GARANTÍAS Y RESPONSABILIDAD
+   EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA
+   O IMPLÍCITA, INCLUYENDO PERO NO LIMITADO A GARANTÍAS DE COMERCIABILIDAD,
+   IDONEIDAD PARA UN PROPÓSITO PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS
+   AUTORES O TITULARES DE LOS DERECHOS SERÁN RESPONSABLES POR CUALQUIER RECLAMO,
+   DAÑO U OTRA RESPONSABILIDAD DERIVADA DEL USO DEL SOFTWARE.
+
+Para consultas o solicitudes de licencia especial: contacto.arkanstudio@gmail.com
+
+================================================================================
+ENGLISH
+================================================================================
+
+This software and its source code ("Isla" or the "Software") are the exclusive
+property of Arkan Studio. The source code is made publicly viewable for
+transparency, security auditing, and personal use, and is NOT permissively
+licensed or freely redistributable.
+
+1. PERMITTED USES
+   You are granted a personal, limited, non-exclusive, non-transferable,
+   revocable permission to:
+   a) Download, install, and run official builds of Isla free of charge for
+      personal, non-commercial use.
+   b) View, read, inspect, and audit the source code to verify its behavior
+      and privacy.
+   c) Clone, build, and modify the source code strictly locally on your own
+      personal computer for personal use, learning, or testing.
+   d) Fork the repository on GitHub solely for local testing or submitting Pull
+      Requests back to the official repository (Arkan-Studio/Isla).
+
+2. PROHIBITED USES (without prior written permission from Arkan Studio)
+   a) No redistribution or derivative releases: You may NOT redistribute,
+      republish, host, package, or distribute copies of the Software (original
+      or modified), binaries, installers, or derivative applications — even
+      free of charge or as an open-source project. Public distribution of Isla
+      is reserved exclusively to Arkan Studio.
+   b) No commercial use: You may NOT sell, sublicense, monetize, bundle into
+      commercial offerings, or use the Software or any portion of its code for
+      commercial purposes.
+   c) No brand misuse: You may NOT use the names "Isla", "Arkan", or "Arkan
+      Studio", or any logos or assets in the "Brand/" directory, to distribute
+      unofficial builds or imply endorsement.
+
+3. OWNERSHIP AND CONTRIBUTIONS
+   All copyrights, source code, designs, trademarks, and other intellectual
+   property rights belong exclusively to Arkan Studio.
+   By voluntarily submitting a Pull Request or contribution to the official
+   repository, you grant Arkan Studio a perpetual, worldwide, royalty-free,
+   irrevocable license to use, modify, distribute, and maintain your
+   contribution as part of Isla under this or any future license.
+
+4. THIRD-PARTY COMPONENTS
+   This license applies solely to Isla and Arkan Studio's original code and
+   assets. Third-party components remain subject to their respective licenses:
+   - NAudio.Wasapi: MIT License.
+   - Geist Font (Isla/Fonts/*.ttf): SIL Open Font License 1.1.
+
+5. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+   OR OTHER DEALINGS IN THE SOFTWARE.
+
+For licensing inquiries or special permissions: contacto.arkanstudio@gmail.com

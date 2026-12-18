@@ -39,3 +39,7 @@ Usamos mensajes claros y concisos:
 - `refactor:` reorganización sin cambiar comportamiento
 
 Al abrir tu Pull Request, describe brevemente el problema, la solución y adjunta capturas o GIF si hay cambios visuales.
+
+## Licencia de las contribuciones
+
+Isla se distribuye bajo una [licencia de código disponible para uso personal](./LICENSE) con todos los derechos reservados por **Arkan Studio**. Los forks están permitidos únicamente para pruebas locales o para enviar Pull Requests a este repositorio oficial (sin redistribución pública de versiones derivadas). Al enviar un Pull Request, aceptas los términos de contribución indicados en [LICENSE](./LICENSE).
