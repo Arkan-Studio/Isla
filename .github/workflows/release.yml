@@ -1,0 +1,89 @@
+name: Release
+
+# Se ejecuta al empujar un tag de versión, por ejemplo:  git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publicar (self-contained, un solo archivo)
+        shell: pwsh
+        run: |
+          dotnet publish Isla/Isla.csproj -c Release -r win-x64 --self-contained `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o publish
+          Move-Item publish/Isla.exe publish/Isla-Setup.exe -Force
+
+      # ── Firma de código (opcional) ───────────────────────────────────────────
+      # Desactivado hasta que SignPath Foundation apruebe el proyecto (https://signpath.org/).
+      # Para activarlo: crea el proyecto en SignPath, guarda el token en el secreto
+      # SIGNPATH_API_TOKEN, completa organization-id / project-slug y descomenta.
+      # La firma debe ir ANTES de calcular el SHA-256.
+      #
+      # - name: Subir artefacto sin firmar
+      #   id: upload-unsigned
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: Isla-Setup-unsigned
+      #     path: publish/Isla-Setup.exe
+      #
+      # - name: Firmar con SignPath
+      #   uses: signpath/github-action-submit-signing-request@v1
+      #   with:
+      #     api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     organization-id: "<SIGNPATH_ORG_ID>"
+      #     project-slug: "isla"
+      #     signing-policy-slug: "release-signing"
+      #     github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+      #     wait-for-completion: true
+      #     output-artifact-directory: publish-signed
+      #
+      # - name: Usar el binario firmado
+      #   shell: pwsh
+      #   run: Copy-Item publish-signed/Isla-Setup.exe publish/Isla-Setup.exe -Force
+
+      - name: Calcular SHA-256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash publish/Isla-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Isla-Setup.exe" | Out-File -FilePath publish/Isla-Setup.exe.sha256 -Encoding ascii -NoNewline
+          Write-Host "SHA-256: $hash"
+
+      - name: Extraer notas del CHANGELOG
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $notes = @(); $capture = $false
+          foreach ($line in $lines) {
+            if ($line -match '^## \[(.+?)\]') {
+              if ($capture) { break }
+              if ($Matches[1] -eq $version) { $capture = $true; continue }
+            }
+            if ($capture) { $notes += $line }
+          }
+          if (-not $notes) { $notes = @("Isla $version") }
+          ($notes -join "`n").Trim() | Out-File -FilePath release-notes.md -Encoding utf8
+
+      - name: Crear la Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            publish/Isla-Setup.exe publish/Isla-Setup.exe.sha256 `
+            --title "Isla ${{ github.ref_name }}" `
+            --notes-file release-notes.md
