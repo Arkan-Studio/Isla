@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.4.1-0A84FF?style=flat-square" alt="Versión 1.4.1" /></a>
+  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.4.2-0A84FF?style=flat-square" alt="Versión 1.4.2" /></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-1E1E22?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/.NET-10%20WPF-1E1E22?style=flat-square" alt=".NET 10 WPF" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-GPLv3-0A84FF?style=flat-square" alt="Licencia GPLv3" /></a>
@@ -77,9 +77,10 @@ Puedes activarlos o desactivarlos en **Ajustes → Interacción**:
 Isla está diseñada bajo una regla simple: **tus datos son tuyos**.
 
 - **0 % telemetría en segundo plano:** no rastreamos sesiones, canciones escuchadas ni archivos del estante.
+- **Tú eliges al instalar:** el instalador muestra estas consultas externas y te deja desactivar cada una.
 - **Letras en caché local:** las letras guardadas se almacenan únicamente en tu equipo y puedes borrarlas cuando quieras desde Ajustes.
-- **Letras sincronizadas:** al reproducir música, Isla consulta [lrclib.net](https://lrclib.net) con el título, el artista, el álbum y la duración de la canción para encontrar su letra.
-- **Icono del último sitio:** si escuchaste música en una web conocida, Isla pide su icono al servicio de iconos de Google o a esa misma web. Solo se envía la dirección de portada del sitio, no la página que estabas viendo.
+- **Letras sincronizadas:** al abrir la letra, Isla consulta [lrclib.net](https://lrclib.net) con el título, el artista, el álbum y la duración de la canción. Con YouTube también lo hace para reconocer la canción. Puedes desactivarlo en **Ajustes**.
+- **Icono del último sitio:** si escuchaste música en una web conocida, Isla pide su icono al servicio de iconos de Google o a esa misma web. Solo se envía la dirección de portada del sitio, no la página que estabas viendo. Puedes desactivarlo en **Ajustes**.
 - **Comentarios voluntarios:** si decides enviarnos un reporte o sugerencia desde Ajustes o el desinstalador, se envía solo lo que ves en pantalla (y los datos técnicos únicamente si tú los marcas). Llega a un **canal privado de Discord** de Arkan Studio a través de `https://arkan-web.pages.dev/api/feedback`.
 - **Actualizaciones (opcional):** como máximo una vez al día, o cuando pulsas «Buscar ahora», Isla consulta la última versión publicada en GitHub (`releases/latest`). Si decides actualizar, descarga el instalador de esa Release y comprueba su SHA-256 antes de abrirlo. No envía datos personales y puedes desactivar el aviso en **Ajustes → Sistema**.
 

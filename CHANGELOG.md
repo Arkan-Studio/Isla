@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.4.2] - 2026-12-18
+
+### Nuevo
+- **Privacidad al instalar:** antes de instalar ves qué servicios externos consulta Isla y puedes desactivar cada uno.
+- **Las mismas opciones en Ajustes:** «Buscar letras en internet», «Icono del último sitio» y «Avisar de nuevas versiones». Con la búsqueda de letras desactivada, las que ya tienes guardadas siguen funcionando.
+
+### Mejoras
+- Restablecer los ajustes respeta lo que elegiste en privacidad.
+
 ## [1.4.1] - 2026-12-18
 
 ### Nuevo

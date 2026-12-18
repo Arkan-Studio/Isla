@@ -44,6 +44,9 @@ public sealed class Settings
     public bool Welcomed { get; set; }
     public string Language { get; set; } = "es";
 
+    // Consultas externas: se eligen en el instalador y en Ajustes
+    public bool OnlineLyrics { get; set; } = true;
+    public bool SiteIcons { get; set; } = true;
     public bool CheckUpdates { get; set; } = true;
     public string LastUpdateCheckUtc { get; set; } = "";
     public string LatestVersion { get; set; } = "";
@@ -94,6 +97,7 @@ public sealed class Settings
         Current = new Settings
         {
             Welcomed = welcomed, Language = language,
+            OnlineLyrics = Current.OnlineLyrics, SiteIcons = Current.SiteIcons, CheckUpdates = Current.CheckUpdates,
             LastUpdateCheckUtc = Current.LastUpdateCheckUtc, LatestVersion = Current.LatestVersion,
             LastUpdatePromptUtc = Current.LastUpdatePromptUtc, SkippedVersion = Current.SkippedVersion,
             LastRunVersion = Current.LastRunVersion

@@ -79,6 +79,7 @@ public partial class MainWindow : Window
     private Color _artAccent = Colors.White;
     private double _artLight;
     private double _appliedLyricsSize;
+    private bool _appliedOnlineLyrics;
     private SettingsWindow? _settingsWindow;
 
     private bool _tucked;

@@ -1202,6 +1202,18 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_OnlineLyrics}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_OnlineLyricsSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="OnlineLyrics" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}"/>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
                                             <TextBlock Text="{DynamicResource S_LyricsSide}" Style="{StaticResource RowTitle}"/>
                                             <TextBlock Text="{DynamicResource S_LyricsSideSub}" Style="{StaticResource RowSub}"/>
                                         </StackPanel>
@@ -1444,6 +1456,22 @@
                                             <TextBlock Text="{DynamicResource S_UpdatesSub}" Style="{StaticResource RowSub}"/>
                                         </StackPanel>
                                         <CheckBox Grid.Column="1" x:Name="CheckUpdates" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{DynamicResource S_LinkPrivacy}" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource Row}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <TextBlock Text="{DynamicResource S_SiteIcons}" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="{DynamicResource S_SiteIconsSub}" Style="{StaticResource RowSub}"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" x:Name="SiteIcons" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>

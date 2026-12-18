@@ -236,7 +236,7 @@ public partial class MainWindow
     private static async Task<byte[]?> AcquirePlayerLogoAsync(Recents.AppEntry entry)
     {
         if (!string.IsNullOrWhiteSpace(entry.Url))
-            return await FetchWebLogoAsync(entry.Url);
+            return S.SiteIcons ? await FetchWebLogoAsync(entry.Url) : null;
 
         byte[]? storeLogo = await TryGetStoreAppLogoAsync(entry.App);
         if (storeLogo != null) return storeLogo;

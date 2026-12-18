@@ -71,6 +71,8 @@ public static class LyricsService
             Cache[key] = saved;
             return saved;
         }
+        if (!Settings.Current.OnlineLyrics)
+            return DiskRead(key, allowOld: true, out var offline) ? offline : null;
 
         string mainArtist = MainArtist(artist);
         string cleanTitle = CleanTitle(title);
@@ -399,6 +401,7 @@ public static class LyricsService
     {
         string cacheKey = $"{rawTitle}|{rawChannel}|{(int)Math.Round(durationSec)}".ToLowerInvariant();
         if (MetaCache.TryGetValue(cacheKey, out var cached)) return cached;
+        if (!Settings.Current.OnlineLyrics) return null;
 
         var (guessTitle, guessArtist) = ParseYouTubeTrack(rawTitle, rawChannel);
         if (string.IsNullOrWhiteSpace(guessTitle)) return null;

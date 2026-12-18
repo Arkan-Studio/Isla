@@ -108,6 +108,13 @@ public partial class InstallerWindow : Window
             DesktopCheck.IsChecked = File.Exists(Installer.DesktopShortcut);
         }
 
+        if (!_preview && !_uninstall)
+        {
+            NetLyricsCheck.IsChecked = Settings.Current.OnlineLyrics;
+            NetIconsCheck.IsChecked = Settings.Current.SiteIcons;
+            NetUpdatesCheck.IsChecked = Settings.Current.CheckUpdates;
+        }
+
         _english = string.Equals(Settings.Current.Language, "en", StringComparison.OrdinalIgnoreCase);
         if (_english)
         {
@@ -1189,7 +1196,7 @@ public partial class InstallerWindow : Window
             FooterRight_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
-        else if (e.Key == Key.Back && _step == 2)
+        else if (e.Key == Key.Back && (_step == 2 || !_uninstall && _step == 3))
         {
             FooterLeft_Click(this, new RoutedEventArgs());
             e.Handled = true;
@@ -1266,7 +1273,7 @@ public partial class InstallerWindow : Window
             Pillar3Sub.Text = "Outputs & quick timer";
             FooterHintText.Text = $"·  Version {ver} · Open source (GPLv3)";
 
-            ReadyHeadingText.Text = update ? "Ready to update Isla" : "Everything you need, zero clutter";
+            ReadyHeadingText.Text = "Everything you need, zero clutter";
             ReadySubText.Text = "Explore each mode before installing. No ads, no friction.";
             Feat1Title.Text = "Music & live lyrics";
             Feat1Sub.Text = "Spotify, Apple Music, YouTube, and synced lyrics.";
@@ -1287,6 +1294,16 @@ public partial class InstallerWindow : Window
             Spec3Lbl.Text = "Native on Windows";
             Spec4Val.Text = "Open source (GPLv3)";
             Spec4Lbl.Text = "Auditable, free, and ad-free.";
+            PrivacyHeadingText.Text = "You choose what connects";
+            PrivacySubText.Text = "Isla has no telemetry or accounts. These features contact outside services to work: turn off any you don't want. You can change them later in Settings.";
+            NetLyricsTitle.Text = "Online lyrics";
+            NetLyricsSub.Text = "When you open lyrics, sends the title, artist, album and duration to lrclib.net. Also identifies YouTube songs.";
+            NetIconsTitle.Text = "Last site icon";
+            NetIconsSub.Text = "Asks Google or the site itself for the icon of the website you last played music on.";
+            NetUpdatesTitle.Text = "New version alerts";
+            NetUpdatesSub.Text = "Checks GitHub at most once a day. Nothing is downloaded unless you choose to update.";
+            PrivacyNoteText.Text = "Feedback is only sent if you write it.  ";
+            PrivacyLinkText.Text = "Read the privacy policy ↗";
             ReadyMetaPrefix.Text = "Isla will be installed in ";
             ReadyMetaPath.Text = @"C:\Program Files\Isla";
 
@@ -1369,7 +1386,7 @@ public partial class InstallerWindow : Window
             Pillar3Sub.Text = "Salidas y temporizador";
             FooterHintText.Text = $"·  Versión {ver} · Código abierto (GPLv3)";
 
-            ReadyHeadingText.Text = update ? "Listo para actualizar Isla" : "Todo lo que necesitas, sin ruido";
+            ReadyHeadingText.Text = "Todo lo que necesitas, sin ruido";
             ReadySubText.Text = "Explora cada modo antes de instalar. Sin anuncios, sin fricción.";
             Feat1Title.Text = "Música y letras";
             Feat1Sub.Text = "Spotify, Apple Music, YouTube y letras en vivo.";
@@ -1390,6 +1407,16 @@ public partial class InstallerWindow : Window
             Spec3Lbl.Text = "Nativo en Windows";
             Spec4Val.Text = "Código abierto (GPLv3)";
             Spec4Lbl.Text = "Auditable, gratuito y sin anuncios.";
+            PrivacyHeadingText.Text = "Tú decides qué se conecta";
+            PrivacySubText.Text = "Isla no tiene telemetría ni cuentas. Estas funciones consultan servicios externos: apaga las que no quieras. Puedes cambiarlas después en Ajustes.";
+            NetLyricsTitle.Text = "Letras en línea";
+            NetLyricsSub.Text = "Al abrir la letra, envía título, artista, álbum y duración a lrclib.net. También reconoce las canciones de YouTube.";
+            NetIconsTitle.Text = "Icono del último sitio";
+            NetIconsSub.Text = "Pide a Google o al propio sitio el icono de la web donde escuchaste música.";
+            NetUpdatesTitle.Text = "Avisos de versión";
+            NetUpdatesSub.Text = "Consulta GitHub como máximo una vez al día. No descarga nada si no eliges actualizar.";
+            PrivacyNoteText.Text = "Los comentarios solo se envían si tú los escribes.  ";
+            PrivacyLinkText.Text = "Leer la política de privacidad ↗";
             ReadyMetaPrefix.Text = "Isla se instalará en ";
             ReadyMetaPath.Text = @"C:\Program Files\Isla";
 
@@ -1470,7 +1497,7 @@ public partial class InstallerWindow : Window
 
     private void LaunchAfter_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _step != 4) return;
+        if (!IsLoaded || _step != 5) return;
         UpdateFinishButtonLabel();
     }
 
@@ -1488,7 +1515,7 @@ public partial class InstallerWindow : Window
     {
         bool update = !_preview && Installer.IsAlreadyInstalled();
         FooterDangerGroup.Visibility = Visibility.Collapsed;
-        FooterBusyText.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
+        FooterBusyText.Visibility = _step == 4 ? Visibility.Visible : Visibility.Collapsed;
 
         if (_step == 1)
         {
@@ -1498,18 +1525,20 @@ public partial class InstallerWindow : Window
             FooterRightBtn.IsEnabled = true;
             FooterRightBtn.Content = _english ? "Continue" : "Continuar";
         }
-        else if (_step == 2)
+        else if (_step is 2 or 3)
         {
             FooterBrandPanel.Visibility = Visibility.Collapsed;
             FooterLeftBtn.Visibility = Visibility.Visible;
             FooterLeftBtn.Content = _english ? "Back" : "Atrás";
             FooterRightBtn.Visibility = Visibility.Visible;
             FooterRightBtn.IsEnabled = true;
-            FooterRightBtn.Content = update
+            FooterRightBtn.Content = _step == 2
+                ? (_english ? "Continue" : "Continuar")
+                : update
                 ? (_english ? "Update Isla" : "Actualizar Isla")
                 : (_english ? "Install Isla" : "Instalar Isla");
         }
-        else if (_step == 3)
+        else if (_step == 4)
         {
             FooterBrandPanel.Visibility = Visibility.Visible;
             FooterLeftBtn.Visibility = Visibility.Collapsed;
@@ -1528,7 +1557,7 @@ public partial class InstallerWindow : Window
     private void UpdateChromeForStep(int step, bool animate)
     {
         _step = step;
-        Border[] dots = [StepDot1, StepDot2, StepDot3, StepDot4];
+        Border[] dots = [StepDot1, StepDot2, StepDot3, StepDot4, StepDot5];
         for (int i = 0; i < dots.Length; i++)
         {
             int idx = i + 1;
@@ -1583,6 +1612,14 @@ public partial class InstallerWindow : Window
             SlideTransition(ReadyView, ReadyX, WelcomeView, WelcomeX, forward: false);
             StartWelcomeMotion();
         }
+        else if (_step == 3)
+        {
+            ErrorText.Visibility = Visibility.Collapsed;
+            UpdateChromeForStep(2, animate: true);
+            SlideTransition(PrivacyView, PrivacyX, ReadyView, ReadyX, forward: false);
+            _liveDemoTimer.Start();
+            AnimateShowcaseEntrance();
+        }
     }
 
     private void FooterRight_Click(object sender, RoutedEventArgs e)
@@ -1618,9 +1655,14 @@ public partial class InstallerWindow : Window
             StopUtilitiesMotion();
             StopPrivateCounters();
             _liveDemoTimer.Stop();
+            UpdateChromeForStep(3, animate: true);
+            SlideTransition(ReadyView, ReadyX, PrivacyView, PrivacyX, forward: true);
+        }
+        else if (_step == 3)
+        {
             _ = RunInstallFlowAsync();
         }
-        else if (_step == 4)
+        else if (_step == 5)
         {
             bool launchEffect = _preview || LaunchAfterCheck.IsChecked == true;
             if (launchEffect)
@@ -1718,6 +1760,8 @@ public partial class InstallerWindow : Window
     }
 
     private bool _uninstallFeedbackSent;
+
+    private void Privacy_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.PrivacyUrl);
 
     private void Support_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.SUPPORT_URL);
 
@@ -1857,6 +1901,7 @@ public partial class InstallerWindow : Window
     {
         _step = step;
         Border[] dots = [StepDot1, StepDot2, StepDot3, StepDot4];
+        StepDot5.Visibility = Visibility.Collapsed;
         Color passedCol = step == 4 ? Color.FromRgb(48, 209, 88) : Color.FromRgb(255, 69, 58);
 
         for (int i = 0; i < dots.Length; i++)
@@ -2158,6 +2203,9 @@ public partial class InstallerWindow : Window
         {
             string targetExe = Installer.DefaultInstallExe;
             Settings.Current.Language = _english ? "en" : "es";
+            Settings.Current.OnlineLyrics = NetLyricsCheck.IsChecked == true;
+            Settings.Current.SiteIcons = NetIconsCheck.IsChecked == true;
+            Settings.Current.CheckUpdates = NetUpdatesCheck.IsChecked == true;
             Settings.Write();
             Installer.SetAutoStartFor(targetExe, AutoStartCheck.IsChecked == true);
 
@@ -2248,9 +2296,9 @@ public partial class InstallerWindow : Window
         ErrorText.Visibility = Visibility.Collapsed;
         ResetMilestones();
 
-        UpdateChromeForStep(3, animate: true);
+        UpdateChromeForStep(4, animate: true);
         SetAmbientMood(Color.FromArgb(34, 10, 132, 255), Color.FromArgb(12, 84, 168, 255), 0.72, 0.96, animate: true);
-        SlideTransition(ReadyView, ReadyX, ProgressView, ProgressX, forward: true);
+        SlideTransition(PrivacyView, PrivacyX, ProgressView, ProgressX, forward: true);
         StartProgressMotion();
 
         if (_preview)
@@ -2261,7 +2309,7 @@ public partial class InstallerWindow : Window
             CloseButton.IsEnabled = true;
             LangSwitchChrome.IsEnabled = true;
             LangSwitchChrome.Opacity = 1;
-            UpdateChromeForStep(4, animate: true);
+            UpdateChromeForStep(5, animate: true);
             SlideTransition(ProgressView, ProgressX, DoneView, DoneX, forward: true);
             PlayDoneCelebration();
             return;
@@ -2303,7 +2351,7 @@ public partial class InstallerWindow : Window
             CloseButton.IsEnabled = true;
             LangSwitchChrome.IsEnabled = true;
             LangSwitchChrome.Opacity = 1;
-            UpdateChromeForStep(4, animate: true);
+            UpdateChromeForStep(5, animate: true);
             SlideTransition(ProgressView, ProgressX, DoneView, DoneX, forward: true);
             PlayDoneCelebration();
         }
@@ -2319,10 +2367,8 @@ public partial class InstallerWindow : Window
                 ? $"Installation could not be completed: {error.Message}"
                 : $"No se pudo completar la instalación: {error.Message}";
             ErrorText.Visibility = Visibility.Visible;
-            UpdateChromeForStep(2, animate: true);
-            SlideTransition(ProgressView, ProgressX, ReadyView, ReadyX, forward: false);
-            _liveDemoTimer.Start();
-            SwitchShowcaseStage(_showcaseIndex, animate: false);
+            UpdateChromeForStep(3, animate: true);
+            SlideTransition(ProgressView, ProgressX, PrivacyView, PrivacyX, forward: false);
         }
     }
 

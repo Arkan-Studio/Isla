@@ -121,6 +121,10 @@
     <sys:String x:Key="S_MusicOnly">Music only</sys:String>
     <sys:String x:Key="S_Ignore">Ignore</sys:String>
     <sys:String x:Key="S_SecLyrics">Lyrics</sys:String>
+    <sys:String x:Key="S_OnlineLyrics">Search lyrics online</sys:String>
+    <sys:String x:Key="S_OnlineLyricsSub">When you open lyrics, looks up the track on lrclib.net. Also identifies YouTube songs.</sys:String>
+    <sys:String x:Key="S_SiteIcons">Last site icon</sys:String>
+    <sys:String x:Key="S_SiteIconsSub">Asks Google or the site itself for the icon of the website you last played music on.</sys:String>
     <sys:String x:Key="S_LyricsSize">Text size</sys:String>
     <sys:String x:Key="S_LyricsSide">Follow lyrics on the side</sys:String>
     <sys:String x:Key="S_LyricsSideSub">Shows the current line beside the compact pill</sys:String>
@@ -159,7 +163,7 @@
     <sys:String x:Key="S_ErrorLogSub">Opens the local folder containing isla.log</sys:String>
     <sys:String x:Key="S_OpenFolder">Open folder</sys:String>
     <sys:String x:Key="S_ResetSettings">Reset settings</sys:String>
-    <sys:String x:Key="S_ResetSettingsSub">Restores all options to their default values</sys:String>
+    <sys:String x:Key="S_ResetSettingsSub">Restores the original options, except your privacy choices</sys:String>
     <sys:String x:Key="S_ResetBtn">Reset</sys:String>
     <sys:String x:Key="S_Uninstall">Uninstall Isla</sys:String>
     <sys:String x:Key="S_UninstallBtn">Uninstall</sys:String>

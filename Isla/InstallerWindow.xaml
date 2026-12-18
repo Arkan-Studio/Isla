@@ -959,6 +959,7 @@
                             <Border x:Name="StepDot2" Width="6" Height="4" CornerRadius="2" Background="#2B2B30" Margin="3.5,0"/>
                             <Border x:Name="StepDot3" Width="6" Height="4" CornerRadius="2" Background="#2B2B30" Margin="3.5,0"/>
                             <Border x:Name="StepDot4" Width="6" Height="4" CornerRadius="2" Background="#2B2B30" Margin="3.5,0"/>
+                            <Border x:Name="StepDot5" Width="6" Height="4" CornerRadius="2" Background="#2B2B30" Margin="3.5,0"/>
                         </StackPanel>
 
                         <!-- Controles derechos: Idioma compacto ES/EN + Cerrar -->
@@ -1663,6 +1664,55 @@
                                     </Border>
                                 </Grid>
 
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- ===================== PASO 3: PRIVACIDAD ===================== -->
+                        <Grid x:Name="PrivacyView" VerticalAlignment="Center" Visibility="Collapsed" Opacity="0">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="PrivacyX" X="0"/>
+                            </Grid.RenderTransform>
+                            <StackPanel HorizontalAlignment="Center" Width="716">
+                                <TextBlock x:Name="PrivacyHeadingText" FontSize="25" FontFamily="{StaticResource SFBold}" FontWeight="Bold"
+                                           Foreground="#FAFAFC" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="PrivacySubText" FontSize="13" Foreground="#8E8E96" HorizontalAlignment="Center"
+                                           TextAlignment="Center" TextWrapping="Wrap" MaxWidth="560" LineHeight="20" Margin="0,5,0,24"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <ToggleButton x:Name="NetLyricsCheck" Grid.Column="0" Style="{StaticResource ToggleTile}"
+                                                  Tag="{StaticResource QuotesGeo}" Padding="0" IsChecked="True">
+                                        <StackPanel>
+                                            <TextBlock x:Name="NetLyricsTitle" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="NetLyricsSub" Foreground="#8E8E96" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+
+                                    <ToggleButton x:Name="NetIconsCheck" Grid.Column="2" Style="{StaticResource ToggleTile}"
+                                                  Tag="{StaticResource MonitorGeo}" Padding="0" IsChecked="True">
+                                        <StackPanel>
+                                            <TextBlock x:Name="NetIconsTitle" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="NetIconsSub" Foreground="#8E8E96" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+
+                                    <ToggleButton x:Name="NetUpdatesCheck" Grid.Column="4" Style="{StaticResource ToggleTile}"
+                                                  Tag="{StaticResource RefreshGeo}" Padding="0" IsChecked="True">
+                                        <StackPanel>
+                                            <TextBlock x:Name="NetUpdatesTitle" FontSize="13.5" FontFamily="{StaticResource SFSemibold}" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="NetUpdatesSub" Foreground="#8E8E96" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </Grid>
+                                <TextBlock FontSize="12" Foreground="#8E8E96" HorizontalAlignment="Center" TextAlignment="Center"
+                                           TextWrapping="Wrap" MaxWidth="600" LineHeight="18" Margin="0,20,0,0"><Run x:Name="PrivacyNoteText"/><Hyperlink x:Name="PrivacyLink" Foreground="#54A8FF" TextDecorations="None" Click="Privacy_Click"><Run x:Name="PrivacyLinkText"/></Hyperlink></TextBlock>
+
                                 <!-- Ruta limpia de instalación -->
                                 <TextBlock x:Name="ReadyMetaText" Foreground="#6E6E78" FontSize="11.5" HorizontalAlignment="Center" Margin="0,18,0,0">
                                     <Run x:Name="ReadyMetaPrefix" Text="Isla se instalará en "/><Run x:Name="ReadyMetaPath" Text="C:\Program Files\Isla" Foreground="#A1A1AA"/>
@@ -1673,7 +1723,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- ===================== PASO 3: INSTALANDO ===================== -->
+                        <!-- ===================== PASO 4: INSTALANDO ===================== -->
                         <Grid x:Name="ProgressView" VerticalAlignment="Center" Visibility="Collapsed" Opacity="0">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="ProgressX" X="0"/>
@@ -1850,7 +1900,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- ===================== PASO 4: COMPLETADO ===================== -->
+                        <!-- ===================== PASO 5: COMPLETADO ===================== -->
                         <Grid x:Name="DoneView" VerticalAlignment="Center" Visibility="Collapsed" Opacity="0">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="DoneX" X="0"/>

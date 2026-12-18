@@ -56,10 +56,11 @@ public partial class MainWindow
         _collapseTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.05, s.CollapseDelay));
         _peekTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, s.PeekSeconds));
 
-        if (_appliedLyricsSize != s.LyricsSize)
+        if (_appliedLyricsSize != s.LyricsSize || _appliedOnlineLyrics != s.OnlineLyrics)
         {
             bool first = _appliedLyricsSize == 0;
             _appliedLyricsSize = s.LyricsSize;
+            _appliedOnlineLyrics = s.OnlineLyrics;
             if (!first)
             {
                 _lyricsKey = "";

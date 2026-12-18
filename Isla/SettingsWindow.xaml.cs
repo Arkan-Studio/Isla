@@ -291,6 +291,8 @@ public partial class SettingsWindow : Window
         LangEs.IsChecked = !Loc.IsEn;
         AutoStart.IsChecked = MainWindow.IsAutoStart();
         CheckUpdates.IsChecked = S.CheckUpdates;
+        OnlineLyrics.IsChecked = S.OnlineLyrics;
+        SiteIcons.IsChecked = S.SiteIcons;
         RefreshUpdateRow();
         _loading = false;
         RefreshLabels();
@@ -316,7 +318,8 @@ public partial class SettingsWindow : Window
         {
             PeekOnTrackChange, HideInFullscreen, VolumeNotice, HideWindowsVolume,
             WheelVolume, ShelfDragOpen, LyricsSide, BatteryNotices, AudioDeviceNotices,
-            TimerSound, AlwaysPresent, GlobalHotkeys, IgnoreVideoPlatforms, CheckUpdates
+            TimerSound, AlwaysPresent, GlobalHotkeys, IgnoreVideoPlatforms, CheckUpdates,
+            OnlineLyrics, SiteIcons
         })
         {
             cb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
@@ -384,6 +387,8 @@ public partial class SettingsWindow : Window
         S.AlwaysPresent = AlwaysPresent.IsChecked == true;
         S.GlobalHotkeys = GlobalHotkeys.IsChecked == true;
         S.CheckUpdates = CheckUpdates.IsChecked == true;
+        S.OnlineLyrics = OnlineLyrics.IsChecked == true;
+        S.SiteIcons = SiteIcons.IsChecked == true;
 
         RefreshLabels();
         Settings.NotifyChanged(previewVisual);

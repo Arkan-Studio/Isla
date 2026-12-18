@@ -121,6 +121,10 @@
     <sys:String x:Key="S_MusicOnly">Solo música</sys:String>
     <sys:String x:Key="S_Ignore">Ignorar</sys:String>
     <sys:String x:Key="S_SecLyrics">Letra</sys:String>
+    <sys:String x:Key="S_OnlineLyrics">Buscar letras en internet</sys:String>
+    <sys:String x:Key="S_OnlineLyricsSub">Al abrir la letra, consulta lrclib.net con los datos de la canción. También reconoce las canciones de YouTube.</sys:String>
+    <sys:String x:Key="S_SiteIcons">Icono del último sitio</sys:String>
+    <sys:String x:Key="S_SiteIconsSub">Pide a Google o al propio sitio el icono de la web donde escuchaste música.</sys:String>
     <sys:String x:Key="S_LyricsSize">Tamaño del texto</sys:String>
     <sys:String x:Key="S_LyricsSide">Seguir la letra al costado</sys:String>
     <sys:String x:Key="S_LyricsSideSub">Muestra la línea actual junto a la píldora compacta</sys:String>
@@ -159,7 +163,7 @@
     <sys:String x:Key="S_ErrorLogSub">Abre la carpeta local donde se guarda isla.log</sys:String>
     <sys:String x:Key="S_OpenFolder">Abrir carpeta</sys:String>
     <sys:String x:Key="S_ResetSettings">Restablecer ajustes</sys:String>
-    <sys:String x:Key="S_ResetSettingsSub">Devuelve todas las opciones a sus valores originales</sys:String>
+    <sys:String x:Key="S_ResetSettingsSub">Devuelve las opciones a sus valores originales, salvo las de privacidad</sys:String>
     <sys:String x:Key="S_ResetBtn">Restablecer</sys:String>
     <sys:String x:Key="S_Uninstall">Desinstalar Isla</sys:String>
     <sys:String x:Key="S_UninstallBtn">Desinstalar</sys:String>

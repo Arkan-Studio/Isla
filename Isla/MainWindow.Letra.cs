@@ -98,8 +98,10 @@ public partial class MainWindow
 
         if (result == null)
         {
-            LyricsStatus.Text = Loc.T("No encontré la letra de esta canción", "Lyrics not found for this track");
-            LyricsRetryBtn.Visibility = Visibility.Visible;
+            LyricsStatus.Text = S.OnlineLyrics
+                ? Loc.T("No encontré la letra de esta canción", "Lyrics not found for this track")
+                : Loc.T("La búsqueda de letras está desactivada en Ajustes", "Lyrics search is turned off in Settings");
+            LyricsRetryBtn.Visibility = S.OnlineLyrics ? Visibility.Visible : Visibility.Collapsed;
             _lyricsKey = "";
             return;
         }
