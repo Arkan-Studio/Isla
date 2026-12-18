@@ -6,8 +6,8 @@ En **Arkan Studio** nos tomamos muy en serio la seguridad y privacidad de quiene
 
 | Versión | Estado |
 | :--- | :--- |
-| `1.1.x` | Soportada |
-| `< 1.1.0` | Sin soporte |
+| `1.4.x` | Soportada |
+| `< 1.4.0` | Sin soporte: actualiza a la última versión |
 
 ## Cómo reportar una vulnerabilidad
 

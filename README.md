@@ -19,6 +19,8 @@
 
 ---
 
+> **English:** Isla is a free, open-source (GPLv3) floating control center for Windows 10/11: music controls, synced lyrics, a quick file shelf, audio output switching and a timer, in a small pill at the top edge of the screen. The app is available in Spanish and English. See the [code signing policy](#code-signing-policy) and the [privacy policy](https://arkan-web.pages.dev/privacidad/).
+
 ## Qué hace Isla
 
 Isla vive discretamente en el borde superior de tu pantalla y se expande solo cuando la necesitas:
@@ -76,8 +78,28 @@ Isla está diseñada bajo una regla simple: **tus datos son tuyos**.
 
 - **0 % telemetría en segundo plano:** no rastreamos sesiones, canciones escuchadas ni archivos del estante.
 - **Letras en caché local:** las letras guardadas se almacenan únicamente en tu equipo y puedes borrarlas cuando quieras desde Ajustes.
+- **Letras sincronizadas:** al reproducir música, Isla consulta [lrclib.net](https://lrclib.net) con el título, el artista, el álbum y la duración de la canción para encontrar su letra.
+- **Icono del último sitio:** si escuchaste música en una web conocida, Isla pide su icono al servicio de iconos de Google o a esa misma web. Solo se envía la dirección de portada del sitio, no la página que estabas viendo.
 - **Comentarios voluntarios:** si decides enviarnos un reporte o sugerencia desde Ajustes o el desinstalador, se envía solo lo que ves en pantalla (y los datos técnicos únicamente si tú los marcas). Llega a un **canal privado de Discord** de Arkan Studio a través de `https://arkan-web.pages.dev/api/feedback`.
 - **Actualizaciones (opcional):** como máximo una vez al día, o cuando pulsas «Buscar ahora», Isla consulta la última versión publicada en GitHub (`releases/latest`). Si decides actualizar, descarga el instalador de esa Release y comprueba su SHA-256 antes de abrirlo. No envía datos personales y puedes desactivar el aviso en **Ajustes → Sistema**.
+
+Política completa: [arkan-web.pages.dev/privacidad](https://arkan-web.pages.dev/privacidad/).
+
+---
+
+## Code signing policy
+
+**Status:** Isla releases are **not signed yet**. This policy applies to signed releases once the project is accepted by SignPath Foundation.
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Committers and reviewers:** [Arkan Studio maintainers](https://github.com/orgs/Arkan-Studio/people)
+- **Approvers:** [Arkan Studio owners](https://github.com/orgs/Arkan-Studio/people?query=role%3Aowner)
+- **Builds:** release files are built from this repository by [GitHub Actions](./.github/workflows/release.yml). Every signing request needs manual approval.
+- **Contributions:** changes from people outside the team are reviewed by a maintainer before they are merged.
+- **Privacy policy:** [arkan-web.pages.dev/privacidad](https://arkan-web.pages.dev/privacidad/) lists every service Isla contacts, including third-party ones ([LRCLIB](https://lrclib.net), Google's favicon service and GitHub).
+
+*En español: las versiones de Isla todavía no están firmadas. Esta política se aplicará a las versiones firmadas cuando SignPath Foundation acepte el proyecto.*
 
 ---
 

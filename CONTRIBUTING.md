@@ -57,4 +57,4 @@ Los nombres "Isla", "ARKAN" y "Arkan Studio" y los recursos de `Brand/` no está
 ## Dónde hablar de qué
 
 - **Errores:** [Issues](https://github.com/Arkan-Studio/Isla/issues).
-- **Ideas y preguntas:** [Discussions](https://github.com/Arkan-Studio/Isla/discussions).
+- **Ideas y preguntas:** también en [Issues](https://github.com/Arkan-Studio/Isla/issues).
