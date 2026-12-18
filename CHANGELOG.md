@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
-## [Sin publicar]
+## [1.1.3] - 2026-12-18
 
 ### Mejoras
 - **Las letras gastan menos CPU:** solo se repinta la palabra que se está cantando, y en pantallas de 120 Hz o más la letra se anima a unos 50-60 cuadros por segundo.
