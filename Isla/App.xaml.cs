@@ -39,7 +39,7 @@ public partial class App : Application
         if (e.Args.Length > 0 && e.Args[0] == "--preview-installer")
         {
             base.OnStartup(e);
-            var preview = new InstallerWindow(InstallerMode.PreviewInstall, update: e.Args.Contains(Installer.UpdateArg));
+            var preview = new InstallerWindow(InstallerMode.PreviewInstall);
             MainWindow = preview;
             preview.Show();
             _started = true;
@@ -69,7 +69,9 @@ public partial class App : Application
         if (Installer.ShouldRunInstaller(e.Args, Environment.ProcessPath))
         {
             base.OnStartup(e);
-            var setup = new InstallerWindow(InstallerMode.Install, update: e.Args.Contains(Installer.UpdateArg));
+            Window setup = e.Args.Contains(Installer.UpdateArg) && Installer.IsAlreadyInstalled()
+                ? new UpdaterWindow(e.Args)
+                : new InstallerWindow(InstallerMode.Install);
             MainWindow = setup;
             setup.Show();
             _started = true;

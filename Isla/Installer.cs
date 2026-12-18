@@ -34,7 +34,7 @@ internal static class Installer
 
     /// <summary>Argumento del proceso elevado que copia los archivos y registra Isla en Windows.</summary>
     internal const string ElevatedInstallArg = "--install-files";
-    /// <summary>Lo abre Isla al actualizarse: instala sin pasar por la bienvenida ni las opciones.</summary>
+    /// <summary>Lo abre Isla al actualizarse: muestra UpdaterWindow en lugar del instalador.</summary>
     internal const string UpdateArg = "--update";
     internal const string StagingFileName = "Isla.exe.installing";
 
@@ -133,6 +133,44 @@ internal static class Installer
             else key.DeleteValue("Isla", false);
         }
         catch (Exception error) { Log.Error("Instalador: inicio automático", error); }
+    }
+
+    internal static bool StartsWithWindows
+    {
+        get
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+                return key?.GetValue("Isla") != null;
+            }
+            catch { return false; }
+        }
+    }
+
+    internal static bool IsRunning
+    {
+        get
+        {
+            var running = Process.GetProcessesByName("Isla");
+            foreach (var p in running) p.Dispose();
+            return running.Length > 0;
+        }
+    }
+
+    /// <summary>
+    /// Abre este mismo ejecutable con permisos de administrador para escribir en Program Files.
+    /// Si se cancela el aviso de Windows lanza Win32Exception 1223 y no se ha modificado nada.
+    /// </summary>
+    internal static Process StartElevated(IntPtr owner = default)
+    {
+        string source = Environment.ProcessPath ?? throw new InvalidOperationException("No se pudo localizar el ejecutable.");
+        return Process.Start(new ProcessStartInfo(source, $"{ElevatedInstallArg} {Environment.ProcessId}")
+        {
+            UseShellExecute = true,
+            Verb = "runas",
+            ErrorDialogParentHandle = owner,
+        }) ?? throw new InvalidOperationException("No se pudo iniciar la instalación.");
     }
 
     /// <param name="keepPid">Proceso que no debe cerrarse (la ventana del instalador), además del actual.</param>

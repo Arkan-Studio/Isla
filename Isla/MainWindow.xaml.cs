@@ -180,7 +180,7 @@ public partial class MainWindow : Window
                 await Task.Delay(450);
                 StartGuide();
             }
-            else if (!_playing && S.AlwaysPresent)
+            else if (!_welcomeBack && !_playing && S.AlwaysPresent)
             {
                 await Task.Delay(350);
                 if (!_playing && !_expanded)

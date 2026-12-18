@@ -21,7 +21,7 @@ public partial class MainWindow
         _mouseOver = true;
         _collapseTimer.Stop();
         _peekTimer.Stop();
-        if (_shown && _hasMedia && !Idle && S.OpenOnHover) { OpenIsland(); GuideDid(GuideStep.Open); }
+        if (_shown && _hasMedia && !Idle && S.OpenOnHover && !_welcomeBack) { OpenIsland(); GuideDid(GuideStep.Open); }
     }
 
     private void Island_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)

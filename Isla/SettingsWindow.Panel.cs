@@ -15,8 +15,8 @@ namespace Isla;
 public partial class SettingsWindow
 {
     // Espacio alrededor del panel para la sombra y el rebote de la animación.
-    private const double Side = 48, Above = 16, Below = 64;
-    private const double PanelRadius = 30;
+    internal const double Side = 48, Above = 16, Below = 64;
+    internal const double PanelRadius = 30;
 
     private static readonly DependencyProperty MorphProperty = DependencyProperty.Register(
         "Morph", typeof(double), typeof(SettingsWindow), new PropertyMetadata(0.0, (d, _) => ((SettingsWindow)d).ApplyMorph()));
@@ -28,6 +28,23 @@ public partial class SettingsWindow
     private static string _lastPage = "";
 
     internal bool IsOpen { get; private set; }
+    /// <summary>Sitio del panel en pantalla, sin sombra.</summary>
+    internal Rect PanelRect => new(_x, _y, _panel.Width, _panel.Height);
+    private bool _covered;
+
+    /// <summary>Funde el panel a la escena «Actualizando Isla», que continúa en la ventana de la versión nueva.</summary>
+    internal void CoverForUpdate(bool cover)
+    {
+        _covered = cover;
+        if (cover)
+        {
+            UpdateCover.Reset();
+            UpdateCoverHost.Visibility = Visibility.Visible;
+        }
+        var fade = new DoubleAnimation(cover ? 1 : 0, TimeSpan.FromMilliseconds(280));
+        if (!cover) fade.Completed += (_, _) => { if (!_covered) UpdateCoverHost.Visibility = Visibility.Collapsed; };
+        UpdateCoverHost.BeginAnimation(OpacityProperty, fade);
+    }
     internal IntPtr Handle => new WindowInteropHelper(this).Handle;
 
     /// <summary>Hay un comentario a medio escribir o enviándose: al recoger el panel no se pierde.</summary>
@@ -38,7 +55,7 @@ public partial class SettingsWindow
     internal void Place(double x, double y, double width, double height, double header, double room, bool brand, bool closeOnLeft, bool centerBrand)
     {
         _room = room;
-        UpdateBar.HorizontalAlignment = closeOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        UpdateBar.HorizontalAlignment = CheckUpdatesBtn.HorizontalAlignment = closeOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         RenderUpdateBar();
         BrandBtn.HorizontalAlignment = centerBrand ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         if (brand != BrandBtn.IsHitTestVisible)
@@ -107,7 +124,7 @@ public partial class SettingsWindow
     /// <summary>Recoge el panel en la píldora. Con un comentario a medias, la ventana se conserva oculta.</summary>
     internal void Collapse()
     {
-        if (!IsOpen) return;
+        if (!IsOpen || _covered) return;
         IsOpen = false;
         Body.IsHitTestVisible = false;
         CancelResetConfirm();
@@ -233,12 +250,12 @@ public partial class SettingsWindow
         UpdateBarText.Text = stage switch
         {
             UpdateStage.Checking => Loc.T("Buscando actualizaciones…", "Checking for updates…"),
-            UpdateStage.Current => Loc.T("Isla está al día", "Isla is up to date"),
+            UpdateStage.Current => Loc.T("Ya tienes la última versión", "You have the latest version"),
             UpdateStage.CheckFailed => Loc.T("Sin conexión con GitHub", "Can't reach GitHub"),
             UpdateStage.Available => Loc.T($"Isla {UpdateFlow.Version} disponible", $"Isla {UpdateFlow.Version} available"),
             UpdateStage.Downloading => Loc.T($"Descargando {UpdateFlow.Version}", $"Downloading {UpdateFlow.Version}"),
             UpdateStage.Ready => Loc.T("Lista para instalar", "Ready to install"),
-            UpdateStage.Launching => Loc.T("Abriendo instalador…", "Opening installer…"),
+            UpdateStage.Launching => Loc.T("Preparando…", "Preparing…"),
             UpdateStage.Failed => Loc.T("No se pudo descargar", "Download failed"),
             _ => UpdateBarText.Text
         };
@@ -253,6 +270,7 @@ public partial class SettingsWindow
 
         UpdateBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         bool show = stage != UpdateStage.None && _room >= UpdateBar.DesiredSize.Width - 53; // 61 de margen a un solo lado, 8 de aire
+        ShowCheckButton(stage == UpdateStage.None && _room >= 61 + 36 + 8);
         if (show == UpdateBar.IsHitTestVisible) return;
         UpdateBar.IsHitTestVisible = show;
         UpdateBar.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(show ? 260 : 140)));
@@ -261,6 +279,16 @@ public partial class SettingsWindow
             EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = show ? 0.4 : 0 }
         });
     }
+
+    /// <summary>Sin nada que contar, el hueco lo ocupa el botón de comprobar.</summary>
+    private void ShowCheckButton(bool show)
+    {
+        if (show == CheckUpdatesBtn.IsHitTestVisible) return;
+        CheckUpdatesBtn.IsHitTestVisible = CheckUpdatesBtn.Focusable = show;
+        CheckUpdatesBtn.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(show ? 260 : 120)));
+    }
+
+    private void CheckUpdates_Click(object sender, RoutedEventArgs e) => _ = UpdateFlow.CheckAsync();
 
     /// <summary>Texto del botón principal en cada estado, o null si no hay nada que pulsar.</summary>
     private static string? UpdateAction(UpdateStage stage) => stage switch

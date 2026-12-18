@@ -239,4 +239,5 @@
     <sys:String x:Key="S_LinkCode">Código fuente en GitHub</sys:String>
     <sys:String x:Key="S_LinkIssue">Reportar un error en GitHub</sys:String>
     <sys:String x:Key="S_LinkPrivacy">Privacidad</sys:String>
+    <sys:String x:Key="S_TipCheckUpdates">Comprobar actualizaciones</sys:String>
 </ResourceDictionary>

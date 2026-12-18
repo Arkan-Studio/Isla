@@ -23,11 +23,50 @@ public partial class MainWindow
         _ = Task.Run(UpdateCheck.CleanDownloads);
 
         string previous = S.LastRunVersion;
-        if (previous == Installer.Version) return;
+        if (previous == Installer.Version)
+        {
+            UpdaterWindow.Signal(UpdaterWindow.BackEvent);
+            return;
+        }
         S.LastRunVersion = Installer.Version;
         Settings.Write();
         if (Version.TryParse(previous, out var before) && Version.TryParse(Installer.Version, out var now) && now > before)
-            ShowNotice("CheckGeo", -1, false, Green, "Isla", Loc.T($"Actualizada a {now}", $"Updated to {now}"), 5);
+            WelcomeBack();
+        UpdaterWindow.Signal(UpdaterWindow.BackEvent);
+    }
+
+    private bool _welcomeBack;
+
+    /// <summary>Tras actualizarse, la píldora saluda hasta que la pulsas; luego vuelve a lo suyo.</summary>
+    private void WelcomeBack()
+    {
+        ShowNotice("SparkleGeo", -1, false, Green, Loc.T("Bienvenido de nuevo", "Welcome back"), Installer.Version, 300);
+        _welcomeBack = true;
+    }
+
+    /// <summary>Prepara el relevo: los ajustes quedan en negro y la píldora se retira. Devuelve dónde está el panel.</summary>
+    internal async Task<string> CoverForUpdateAsync()
+    {
+        CloseCard();
+        bool opening = !SettingsOpen;
+        if (opening)
+        {
+            OpenSettings();
+            await Task.Delay(560);
+        }
+        if (_settingsWindow is not { } panel) return "";
+        IsHitTestVisible = false;
+        BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(260)));
+        panel.CoverForUpdate(true);
+        await Task.Delay(340);
+        return UpdaterWindow.Place(panel.PanelRect);
+    }
+
+    internal void UncoverAfterUpdate()
+    {
+        IsHitTestVisible = true;
+        BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, TimeSpan.FromMilliseconds(260)));
+        _settingsWindow?.CoverForUpdate(false);
     }
 
     private async Task OfferUpdateIfDueAsync()
@@ -103,8 +142,8 @@ public partial class MainWindow
         if (ready)
             card.Describe("CheckGeo",
                 Loc.T($"Isla {UpdateFlow.Version} está lista para instalar", $"Isla {UpdateFlow.Version} is ready to install"),
-                Loc.T("Windows te pedirá permiso. Isla se cerrará un momento y volverá a abrirse sola.",
-                      "Windows will ask for permission. Isla closes for a moment and reopens by itself."));
+                Loc.T("Isla se cerrará un momento y volverá sola. Windows te pedirá permiso.",
+                      "Isla closes for a moment and comes back by itself. Windows will ask for permission."));
         else
             card.Describe("RefreshGeo",
                 Loc.T("No se pudo descargar la actualización", "The update couldn't be downloaded"),

@@ -1,0 +1,19 @@
+<Window x:Class="Isla.UpdaterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Isla"
+        Title="Isla" Icon="pack://application:,,,/Isla.ico"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Topmost="True" WindowStartupLocation="Manual" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale">
+    <Grid>
+        <Border x:Name="Shade" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Black">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="40" ShadowDepth="10" Direction="270" Opacity="0.55" Color="Black"/>
+            </Border.Effect>
+        </Border>
+        <Border x:Name="Shell" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Black"
+                BorderThickness="1" BorderBrush="{StaticResource GlassBorderBrush}"/>
+        <local:UpdateScene x:Name="Scene" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+    </Grid>
+</Window>

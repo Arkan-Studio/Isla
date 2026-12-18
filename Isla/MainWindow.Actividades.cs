@@ -260,6 +260,7 @@ public partial class MainWindow
     {
         _noticeTimer.Stop();
         StopAlarm();
+        _welcomeBack = false;
         if (!_noticeActive) return;
         _noticeActive = false;
         _lastActivity = Environment.TickCount64;

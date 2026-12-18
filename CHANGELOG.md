@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.4.1] - 2026-12-18
+
+### Nuevo
+- **Comprobar actualizaciones a un clic:** un botón en la cabecera de los ajustes, junto a la X, te dice si ya tienes la última versión o si hay una nueva.
+- **Isla se actualiza sin el instalador:** los ajustes se funden a negro, ves el progreso en ese mismo sitio y la ventana se recoge en la píldora al terminar.
+- **Bienvenido de nuevo:** tras actualizarse, la píldora te saluda. Púlsala y vuelve a tu música.
+
+### Mejoras
+- Si cancelas el permiso de Windows, puedes reintentarlo o abrir Isla como estaba.
+
 ## [1.4.0] - 2026-12-18
 
 ### Nuevo

@@ -33,7 +33,6 @@ public partial class InstallerWindow : Window
     private bool _english;
     private bool _installedInSession;
     private bool _finalized;
-    private readonly bool _direct;
     private bool _uninstallDone;
     private bool _closingAnimated;
 
@@ -94,10 +93,8 @@ public partial class InstallerWindow : Window
 
     private static SolidColorBrush Freeze(SolidColorBrush b) { b.Freeze(); return b; }
 
-    /// <param name="update">Abierto por Isla para actualizarse: instala directamente y vuelve a abrirla.</param>
-    public InstallerWindow(InstallerMode mode = InstallerMode.Install, bool update = false)
+    public InstallerWindow(InstallerMode mode = InstallerMode.Install)
     {
-        _direct = update && (mode == InstallerMode.PreviewInstall || (mode == InstallerMode.Install && Installer.IsAlreadyInstalled()));
         _mode = mode;
         _preview = mode is InstallerMode.PreviewInstall or InstallerMode.PreviewUninstall;
         _uninstall = mode is InstallerMode.Uninstall or InstallerMode.PreviewUninstall;
@@ -227,12 +224,7 @@ public partial class InstallerWindow : Window
         RootY.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, moveDur) { EasingFunction = ease });
         ShadowY.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, moveDur) { EasingFunction = ease });
 
-        if (_direct)
-        {
-            WelcomeView.Visibility = Visibility.Collapsed;
-            _ = RunInstallFlowAsync();
-        }
-        else if (!_uninstall)
+        if (!_uninstall)
         {
             AnimateWelcomeEntrance();
             StartWelcomeMotion();
@@ -1255,7 +1247,7 @@ public partial class InstallerWindow : Window
 
     private void ApplyLanguage()
     {
-        bool update = _direct || (!_preview && Installer.IsAlreadyInstalled());
+        bool update = !_preview && Installer.IsAlreadyInstalled();
         string ver = Installer.Version;
 
         if (_english)
@@ -1494,7 +1486,7 @@ public partial class InstallerWindow : Window
 
     private void UpdateFooterButtons()
     {
-        bool update = _direct || (!_preview && Installer.IsAlreadyInstalled());
+        bool update = !_preview && Installer.IsAlreadyInstalled();
         FooterDangerGroup.Visibility = Visibility.Collapsed;
         FooterBusyText.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -2272,7 +2264,6 @@ public partial class InstallerWindow : Window
             UpdateChromeForStep(4, animate: true);
             SlideTransition(ProgressView, ProgressX, DoneView, DoneX, forward: true);
             PlayDoneCelebration();
-            FinishDirectUpdate();
             return;
         }
 
@@ -2315,7 +2306,6 @@ public partial class InstallerWindow : Window
             UpdateChromeForStep(4, animate: true);
             SlideTransition(ProgressView, ProgressX, DoneView, DoneX, forward: true);
             PlayDoneCelebration();
-            FinishDirectUpdate();
         }
         catch (Exception error)
         {
@@ -2334,14 +2324,6 @@ public partial class InstallerWindow : Window
             _liveDemoTimer.Start();
             SwitchShowcaseStage(_showcaseIndex, animate: false);
         }
-    }
-
-    /// <summary>Tras una actualización, deja ver el resultado un momento y abre Isla sin pedir otro clic.</summary>
-    private async void FinishDirectUpdate()
-    {
-        if (!_direct) return;
-        await Task.Delay(2600);
-        if (_step == 4 && IsVisible && !_finalized) FooterRight_Click(this, new RoutedEventArgs());
     }
 
     private async Task RunPreviewSimulationAsync()
@@ -2375,15 +2357,7 @@ public partial class InstallerWindow : Window
     /// </summary>
     private Process StartElevatedInstall()
     {
-        string sourceExe = Environment.ProcessPath ?? throw new InvalidOperationException("No se pudo localizar el ejecutable.");
-        try
-        {
-            return Process.Start(new ProcessStartInfo(sourceExe, $"{Installer.ElevatedInstallArg} {Environment.ProcessId}")
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-            }) ?? throw new InvalidOperationException("No se pudo iniciar la instalación.");
-        }
+        try { return Installer.StartElevated(); }
         catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
         {
             throw new InvalidOperationException(_english

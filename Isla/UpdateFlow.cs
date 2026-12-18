@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace Isla;
 
@@ -97,20 +98,43 @@ internal static class UpdateFlow
 
     public static void Cancel() => _download?.Cancel();
 
-    /// <summary>El instalador pide permiso, cierra esta copia, reemplaza los archivos y vuelve a abrir Isla.</summary>
+    /// <summary>
+    /// Los ajustes se funden a negro y la versión nueva abre encima una ventana idéntica. Cuando ya se ve,
+    /// Isla se cierra; si no llega a abrirse, todo vuelve a como estaba.
+    /// </summary>
     public static async Task InstallAsync()
     {
         if (Stage != UpdateStage.Ready || _setup == null) return;
         Set(UpdateStage.Launching);
-        try { Process.Start(new ProcessStartInfo(_setup, Installer.UpdateArg) { UseShellExecute = true })?.Dispose(); }
-        catch (Exception error)
+        var island = Application.Current?.MainWindow as MainWindow;
+        bool relieved = false;
+        try
         {
-            Log.Error("Actualizaciones: abrir instalador", error);
-            Set(UpdateStage.Failed);
+            string place = island != null ? await island.CoverForUpdateAsync() : "";
+            using var ready = new EventWaitHandle(false, EventResetMode.AutoReset, UpdaterWindow.ReadyEvent);
+            Native.AllowSetForegroundWindow(Native.ASFW_ANY);
+            using var updater = Process.Start(new ProcessStartInfo(_setup, $"{Installer.UpdateArg} {place}") { UseShellExecute = true });
+            relieved = await Task.Run(() =>
+            {
+                // La primera vez se descomprime en disco: puede tardar unos segundos.
+                for (int i = 0; i < 120; i++)
+                {
+                    if (ready.WaitOne(500)) return true;
+                    if (updater is { HasExited: true }) return false;
+                }
+                try { updater?.Kill(); } catch (Exception) { }
+                return false;
+            });
+        }
+        catch (Exception error) { Log.Error("Actualizaciones: abrir la versión nueva", error); }
+
+        if (relieved)
+        {
+            if (island != null) island.Close();
+            else Application.Current?.Shutdown();
             return;
         }
-        // Si se cancela el permiso, Isla sigue abierta y se puede volver a intentar.
-        await Task.Delay(TimeSpan.FromSeconds(8));
-        if (Stage == UpdateStage.Launching) Set(UpdateStage.Ready);
+        island?.UncoverAfterUpdate();
+        Set(UpdateStage.Ready);
     }
 }
