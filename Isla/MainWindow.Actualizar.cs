@@ -75,8 +75,8 @@ public partial class MainWindow
                 if (direct) _ = InstallUpdateAsync(release);
                 else { CloseCard(); AppLinks.Open(AppLinks.DownloadUrl); }
             }));
-        PlaceCard();
         card.Show();
+        PlaceCard();
     }
 
     private async Task InstallUpdateAsync(ReleaseInfo release)

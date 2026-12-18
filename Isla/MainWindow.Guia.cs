@@ -37,6 +37,7 @@ public partial class MainWindow
     /// <summary>Deja la tarjeta justo debajo de la isla, plegada o desplegada.</summary>
     private void PlaceCard()
     {
+        if (SettingsOpen) PlaceSettings(_settingsWindow!);
         if (_card is not { } card) return;
         double height = !_expanded ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
         double x = S.Position switch
@@ -46,12 +47,13 @@ public partial class MainWindow
             _ => Left + Width / 2,
         };
         card.Place(x, Top + 6 + height * S.Scale + CardGap, S.Position);
-        card.Visibility = _fullscreen ? Visibility.Hidden : Visibility.Visible;
+        card.Visibility = _fullscreen || _settingsWindow is { IsVisible: true } ? Visibility.Hidden : Visibility.Visible;
     }
 
     /// <summary>Guía rápida: se ofrece la primera vez y se puede repetir desde Ajustes → Sistema.</summary>
     internal void StartGuide(bool skipIntro = false)
     {
+        CloseSettings();
         _fullscreen = false;
         PlaceWindow();
         BringIslandToTop();
@@ -67,6 +69,7 @@ public partial class MainWindow
         ShowCard(EndGuide);
         GoToGuideStep(skipIntro ? 1 : 0);
         _card?.Show();
+        PlaceCard();
     }
 
     private void EndGuide()

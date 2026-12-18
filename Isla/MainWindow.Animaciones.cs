@@ -51,7 +51,7 @@ public partial class MainWindow
 
     private void Peek()
     {
-        if (_mouseOver || _lyricsOpen || CustomPickerLocked || !S.PeekOnTrackChange) return;
+        if (_mouseOver || _lyricsOpen || CustomPickerLocked || SettingsOpen || !S.PeekOnTrackChange) return;
         if (_tucked) SetTucked(false);
         SetExpanded(true);
         _peekTimer.Stop();
@@ -127,7 +127,7 @@ public partial class MainWindow
     private void UpdateVisibility()
     {
         if (_fullscreen && _volumeMiniTimer.IsEnabled) { HideVolumeMini(); return; }
-        bool show = (_hasMedia || S.AlwaysPresent || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen || _card != null) && !_fullscreen;
+        bool show = (_hasMedia || S.AlwaysPresent || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen || _card != null || SettingsOpen) && !_fullscreen;
         PlaceCard();
         if (_hasMedia) GuideDid(GuideStep.Music);
         ApplyIdle();

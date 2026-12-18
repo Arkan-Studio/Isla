@@ -39,13 +39,7 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         Icon = MainWindow.AppIconImage;
-        SourceInitialized += (_, _) =>
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int on = 1;
-            if (Native.DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
-                Native.DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
-        };
+        InitPanel();
         _saveDebounce.Tick += (_, _) =>
         {
             _saveDebounce.Stop();
@@ -79,6 +73,8 @@ public partial class SettingsWindow : Window
 
         if (string.Equals(initialSection, "feedback", StringComparison.OrdinalIgnoreCase))
             NavFeedback.IsChecked = true;
+        else if (_lastPage.Length > 0 && FindName(_lastPage) is RadioButton last)
+            last.IsChecked = true;
     }
 
     private static Settings S => Settings.Current;
@@ -99,7 +95,7 @@ public partial class SettingsWindow : Window
                 e.Handled = true;
                 return;
             }
-            Close();
+            ClosePanel_Click(this, e);
             e.Handled = true;
         }
     }
@@ -152,6 +148,8 @@ public partial class SettingsWindow : Window
         CancelResetConfirm();
         CancelClearLyricsConfirm();
 
+        MoveNavGlow(animate: IsLoaded);
+
         FrameworkElement active = NavBehavior.IsChecked == true ? PageBehavior
             : NavLyrics.IsChecked == true ? PageLyrics
             : NavActivities.IsChecked == true ? PageActivities
@@ -165,12 +163,12 @@ public partial class SettingsWindow : Window
             if (page == active)
             {
                 page.Visibility = Visibility.Visible;
-                var slide = new TranslateTransform(0, 8);
+                var slide = new TranslateTransform(0, 14);
                 page.RenderTransform = slide;
-                var dur = TimeSpan.FromMilliseconds(160);
+                var dur = TimeSpan.FromMilliseconds(260);
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
-                slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, dur) { EasingFunction = ease });
+                slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, dur) { EasingFunction = ease });
             }
             else
             {
@@ -300,14 +298,14 @@ public partial class SettingsWindow : Window
 
     private void Hook()
     {
-        // Visual controls: preview on island when changed
+        // La píldora está a la vista en la cabecera: solo se despliega para lo que se aprecia abierta
         foreach (var rb in new[] { SizeS, SizeM, SizeL, PosLeft, PosCenter, PosRight, WavesArt, WavesWhite, Clock24, Clock12 })
-            rb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+            rb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
         ArtBackground.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
         ArtBackground.Unchecked += (_, _) => Commit(immediateWrite: true, previewVisual: true);
-        MonitorCombo.SelectionChanged += (_, _) => Commit(immediateWrite: true, previewVisual: true);
+        MonitorCombo.SelectionChanged += (_, _) => Commit(immediateWrite: true, previewVisual: false);
         foreach (var sl in new[] { TopOffset, BackdropDim })
-            sl.ValueChanged += (_, _) => Commit(immediateWrite: false, previewVisual: true);
+            sl.ValueChanged += (_, _) => Commit(immediateWrite: false, previewVisual: ReferenceEquals(sl, BackdropDim));
 
         // Non-visual controls: apply immediately without popping open the island
         foreach (var rb in new[] { OpenHover, OpenClick })
@@ -538,7 +536,11 @@ public partial class SettingsWindow : Window
             bool ok = await UpdateCheck.QueryAsync();
             bool available = UpdateCheck.UpdateAvailable;
             RefreshUpdateRow(!ok ? Loc.S("S_UpdateFailed") : available ? null : Loc.S("S_UpdateNone"));
-            if (ok && available && UpdateCheck.Latest is { } release) Island?.OfferUpdate(release);
+            if (ok && available && UpdateCheck.Latest is { } release && Island is { } island)
+            {
+                island.OfferUpdate(release);
+                island.CloseSettings();
+            }
         }
         finally { UpdateBtn.IsEnabled = true; }
     }
@@ -729,6 +731,4 @@ public partial class SettingsWindow : Window
     private void Quit_Click(object sender, RoutedEventArgs e) => Application.Current.MainWindow?.Close();
 
     private static MainWindow? Island => Application.Current.MainWindow as MainWindow;
-
-    private void ShowIsland_Click(object sender, RoutedEventArgs e) => Island?.ShowIsland();
 }

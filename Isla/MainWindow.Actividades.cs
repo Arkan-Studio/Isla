@@ -19,7 +19,7 @@ public partial class MainWindow
 {
     private bool ShouldTuck()
     {
-        if (!_shown || _expanded || _lyricsOpen || _card != null || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
+        if (!_shown || _expanded || _lyricsOpen || _card != null || SettingsOpen || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
         if (_tuckedByUser) return true;
         if (_mouseOver || _bubbleMenuOpen) return false;
         if (LyricSideReady && _playing) return false;

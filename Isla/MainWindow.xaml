@@ -298,6 +298,9 @@
     </Window.Resources>
 
     <Grid>
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="StageShift"/>
+        </Grid.RenderTransform>
         <Border
                 Width="{Binding ActualWidth, ElementName=Island}"
                 Height="{Binding ActualHeight, ElementName=Island}"

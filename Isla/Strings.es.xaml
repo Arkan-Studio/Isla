@@ -59,8 +59,7 @@
     <sys:String x:Key="S_TipAdd5Min">Sumar 5 minutos</sys:String>
 
     <sys:String x:Key="S_SettingsTitle">Ajustes de Isla</sys:String>
-    <sys:String x:Key="S_ShowPill">Mostrar la píldora</sys:String>
-    <sys:String x:Key="S_TipShowPill">Vuelve a desplegar la isla si está escondida</sys:String>
+    <sys:String x:Key="S_TipCloseSettings">Recoger los ajustes en la píldora</sys:String>
     <sys:String x:Key="S_QuitIsla">Cerrar Isla</sys:String>
     <sys:String x:Key="S_NavAppearance">Apariencia</sys:String>
     <sys:String x:Key="S_NavBehavior">Interacción</sys:String>
@@ -70,7 +69,7 @@
     <sys:String x:Key="S_NavSystem">Sistema</sys:String>
     <sys:String x:Key="S_NavFeedback">Comentarios</sys:String>
 
-    <sys:String x:Key="S_SecPositionSize">UBICACIÓN Y TAMAÑO</sys:String>
+    <sys:String x:Key="S_SecPositionSize">Ubicación y tamaño</sys:String>
     <sys:String x:Key="S_Size">Tamaño</sys:String>
     <sys:String x:Key="S_Small">Pequeña</sys:String>
     <sys:String x:Key="S_Normal">Normal</sys:String>
@@ -83,7 +82,7 @@
     <sys:String x:Key="S_ScreenSub">En qué monitor aparece la isla</sys:String>
     <sys:String x:Key="S_TopOffset">Separación del borde</sys:String>
     <sys:String x:Key="S_TopOffsetSub">Distancia desde arriba de la pantalla</sys:String>
-    <sys:String x:Key="S_SecVisualStyle">ESTILO VISUAL</sys:String>
+    <sys:String x:Key="S_SecVisualStyle">Estilo visual</sys:String>
     <sys:String x:Key="S_ArtBg">Fondo con los colores de la carátula</sys:String>
     <sys:String x:Key="S_ArtBgSub">Si lo apagas, la isla abierta es negra</sys:String>
     <sys:String x:Key="S_ClockFormat">Formato del reloj</sys:String>
@@ -97,8 +96,8 @@
     <sys:String x:Key="S_FromArt">De la carátula</sys:String>
     <sys:String x:Key="S_White">Blanco</sys:String>
 
-    <sys:String x:Key="S_SecWindow">VENTANA</sys:String>
-    <sys:String x:Key="S_SecControls">CONTROLES</sys:String>
+    <sys:String x:Key="S_SecWindow">Ventana</sys:String>
+    <sys:String x:Key="S_SecControls">Controles</sys:String>
     <sys:String x:Key="S_OpenIsland">Abrir la isla</sys:String>
     <sys:String x:Key="S_OnHover">Al pasar el ratón</sys:String>
     <sys:String x:Key="S_OnClick">Con un clic</sys:String>
@@ -122,14 +121,14 @@
     <sys:String x:Key="S_Hotkeys">Atajos globales de teclado</sys:String>
     <sys:String x:Key="S_HotkeysSub">Ctrl+Alt+I (isla) · Ctrl+Alt+M (micrófono) · Ctrl+Alt+L (letra)</sys:String>
 
-    <sys:String x:Key="S_SecSources">FUENTES DE REPRODUCCIÓN</sys:String>
+    <sys:String x:Key="S_SecSources">Fuentes de reproducción</sys:String>
     <sys:String x:Key="S_IgnoreVideo">Ignorar plataformas de video y redes</sys:String>
     <sys:String x:Key="S_IgnoreVideoSub">Netflix, Disney+, Max, Prime Video, Twitch, TikTok…</sys:String>
     <sys:String x:Key="S_YouTubeVideos">Videos de YouTube</sys:String>
     <sys:String x:Key="S_YouTubeVideosSub">YouTube Music siempre se muestra</sys:String>
     <sys:String x:Key="S_MusicOnly">Solo música</sys:String>
     <sys:String x:Key="S_Ignore">Ignorar</sys:String>
-    <sys:String x:Key="S_SecLyrics">LETRA</sys:String>
+    <sys:String x:Key="S_SecLyrics">Letra</sys:String>
     <sys:String x:Key="S_LyricsSize">Tamaño del texto</sys:String>
     <sys:String x:Key="S_LyricsSide">Seguir la letra al costado</sys:String>
     <sys:String x:Key="S_LyricsSideSub">Muestra la línea actual junto a la píldora compacta</sys:String>
@@ -137,8 +136,8 @@
     <sys:String x:Key="S_Delete">Borrar</sys:String>
     <sys:String x:Key="S_ConfirmDelete">Confirmar borrado</sys:String>
 
-    <sys:String x:Key="S_SecMediaNotices">REPRODUCCIÓN Y AUDIO</sys:String>
-    <sys:String x:Key="S_SecSystemNotices">SISTEMA Y UTILIDADES</sys:String>
+    <sys:String x:Key="S_SecMediaNotices">Reproducción y audio</sys:String>
+    <sys:String x:Key="S_SecSystemNotices">Sistema y utilidades</sys:String>
     <sys:String x:Key="S_PeekTrack">Mostrar la canción nueva</sys:String>
     <sys:String x:Key="S_PeekTrackSub">La isla se abre un momento al cambiar de canción</sys:String>
     <sys:String x:Key="S_PeekDuration">Duración del aviso de canción</sys:String>
@@ -155,22 +154,22 @@
     <sys:String x:Key="S_TimerSoundSub">Si lo apagas, solo verás el aviso visual en la isla</sys:String>
 
     <sys:String x:Key="S_AdvancedIntro">Microajustes de precisión para personalizar tiempos, márgenes, sincronización y diagnóstico.</sys:String>
-    <sys:String x:Key="S_SecFineVisual">AJUSTE FINO VISUAL</sys:String>
-    <sys:String x:Key="S_SecTimings">TIEMPOS Y PRECISIÓN</sys:String>
-    <sys:String x:Key="S_SecSync">SINCRONIZACIÓN GLOBAL DE LETRAS</sys:String>
+    <sys:String x:Key="S_SecFineVisual">Ajuste fino visual</sys:String>
+    <sys:String x:Key="S_SecTimings">Tiempos y precisión</sys:String>
+    <sys:String x:Key="S_SecSync">Sincronización global de letras</sys:String>
     <sys:String x:Key="S_SyncHint">También puedes ajustar el desfase de cada canción en vivo desde la isla.</sys:String>
     <sys:String x:Key="S_LineSync">Sincronización por línea</sys:String>
     <sys:String x:Key="S_LineSyncSub">Sube si la letra va tarde, baja si aparece antes</sys:String>
     <sys:String x:Key="S_WordSync">Sincronización por palabra</sys:String>
     <sys:String x:Key="S_WordSyncSub">Para las letras que se llenan palabra a palabra</sys:String>
-    <sys:String x:Key="S_SecDiagnostics">DIAGNÓSTICO</sys:String>
+    <sys:String x:Key="S_SecDiagnostics">Diagnóstico</sys:String>
 
-    <sys:String x:Key="S_SecGeneral">GENERAL</sys:String>
+    <sys:String x:Key="S_SecGeneral">General</sys:String>
     <sys:String x:Key="S_Language">Idioma</sys:String>
     <sys:String x:Key="S_LanguageSub">Idioma de la interfaz de Isla</sys:String>
     <sys:String x:Key="S_AutoStart">Iniciar con Windows</sys:String>
     <sys:String x:Key="S_AutoStartSub">Isla se abre sola al encender el PC</sys:String>
-    <sys:String x:Key="S_SecMaintenance">MANTENIMIENTO</sys:String>
+    <sys:String x:Key="S_SecMaintenance">Mantenimiento</sys:String>
     <sys:String x:Key="S_ErrorLog">Registro de errores</sys:String>
     <sys:String x:Key="S_ErrorLogSub">Abre la carpeta local donde se guarda isla.log</sys:String>
     <sys:String x:Key="S_OpenFolder">Abrir carpeta</sys:String>
@@ -181,7 +180,7 @@
     <sys:String x:Key="S_Uninstall">Desinstalar Isla</sys:String>
     <sys:String x:Key="S_UninstallSub">Abre el desinstalador de Isla by ARKAN</sys:String>
     <sys:String x:Key="S_UninstallBtn">Desinstalar</sys:String>
-    <sys:String x:Key="S_SecAbout">ACERCA DE</sys:String>
+    <sys:String x:Key="S_SecAbout">Acerca de</sys:String>
     <sys:String x:Key="S_AboutSub">Gratuito y de código abierto (GPLv3) para Windows.</sys:String>
     <sys:String x:Key="S_Support">Apoyar</sys:String>
 

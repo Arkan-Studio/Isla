@@ -354,6 +354,8 @@ public partial class MainWindow : Window
         double workTop = wa.Top / sy;
         double workWidth = wa.Width / sx;
         double workRight = wa.Right / sx;
+        _workWidth = workWidth;
+        _workBottom = wa.Bottom / sy;
 
         Left = S.Position switch
         {
@@ -400,6 +402,7 @@ public partial class MainWindow : Window
         var fg = Native.GetForegroundWindow();
         if (fg == _lastForeground || _tray?.ContextMenuStrip?.Visible == true) return;
         _lastForeground = fg;
+        if (SettingsOpen && fg != IntPtr.Zero && fg != _hwnd && fg != _settingsWindow!.Handle) CloseSettings();
         BringIslandToTop();
         if (_tucked) UpdateTuckHandleContrast();
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace Isla;
 
@@ -43,6 +44,7 @@ public partial class MainWindow
         FitWindow();
         if (s.TuckMode == "Never" && _tucked && !Idle) SetTucked(false);
         PlaceWindow();
+        if (SettingsOpen) SettleInPanel(true);
         UpdateVisibility();
         SyncGlobalHotkeys();
 
@@ -113,16 +115,88 @@ public partial class MainWindow
         }
     }
 
+    private const double SettingsW = 980, SettingsH = 700, SettingsInset = 10;
+    private double _workWidth = SettingsW, _workBottom = SettingsH;
+
+    internal IntPtr Handle => _hwnd;
+    private bool SettingsOpen => _settingsWindow is { IsOpen: true };
+
+    /// <summary>La isla se convierte en el panel de ajustes; la píldora queda arriba, a la vista.</summary>
     internal void OpenSettings()
     {
+        if (SettingsOpen) { _settingsWindow!.Activate(); return; }
+        if (_guide != null) EndGuide();
+
+        _fullscreen = false;
+        _tuckedByUser = false;
+        PlaceWindow();
+        BringIslandToTop();
+        var from = IslandRect();
+        _peekTimer.Stop();
+        SetLyricsOpen(false);
+        SetExpanded(false);
+
         if (_settingsWindow == null)
         {
             _settingsWindow = new SettingsWindow();
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-            _settingsWindow.Show();
+            _settingsWindow.Closed += (_, _) => { _settingsWindow = null; SettingsClosed(); };
         }
-        if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
-        _settingsWindow.Activate();
+        PlaceSettings(_settingsWindow);
+        _settingsWindow.Open(from);
+        SettleInPanel(true);
+        SetTucked(false);
+        UpdateVisibility();
+    }
+
+    internal void CloseSettings() => _settingsWindow?.Collapse();
+
+    /// <summary>El panel empieza a recogerse: la píldora vuelve a su sitio. Devuelve dónde quedará.</summary>
+    internal Rect SettingsClosing()
+    {
+        _lastActivity = Environment.TickCount64;
+        var rect = IslandRect();
+        rect.Offset(-StageShift.X, -StageShift.Y);
+        SettleInPanel(false);
+        return rect;
+    }
+
+    internal void SettingsClosed()
+    {
+        _lastActivity = Environment.TickCount64;
+        UpdateVisibility();
+    }
+
+    private Rect IslandRect()
+    {
+        var rect = Island.TransformToAncestor(this).TransformBounds(new Rect(Island.RenderSize));
+        rect.Offset(Left, Top);
+        return rect;
+    }
+
+    /// <summary>Con los ajustes abiertos, la isla se separa un poco del borde para quedar dentro del panel.</summary>
+    private void SettleInPanel(bool inside)
+    {
+        double x = !inside ? 0 : S.Position switch { "Left" => SettingsInset, "Right" => -SettingsInset, _ => 0 };
+        var dur = TimeSpan.FromMilliseconds(inside ? 480 : 380);
+        IEasingFunction ease = inside
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 }
+            : new QuinticEase { EasingMode = EasingMode.EaseInOut };
+        StageShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, dur) { EasingFunction = ease });
+        StageShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(inside ? SettingsInset : 0, dur) { EasingFunction = ease });
+    }
+
+    private void PlaceSettings(SettingsWindow panel)
+    {
+        double width = Math.Min(SettingsW, _workWidth - 24), top = Top + 6;
+        double x = S.Position switch
+        {
+            "Left" => Left + 12,
+            "Right" => Left + Width - 12 - width,
+            _ => Left + (Width - width) / 2,
+        };
+        double island = !_expanded ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
+        panel.Place(x, top, width, Math.Max(360, Math.Min(SettingsH, _workBottom - top - 18)),
+            2 * SettingsInset + island * S.Scale, closeOnLeft: S.Position == "Right");
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

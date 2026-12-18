@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [Sin publicar]
+
+### Mejoras
+- **Los ajustes nacen de la píldora:** el panel se despliega desde ella y se recoge en ella al cerrarlo, pulsar Esc o ir a otra ventana. La píldora sigue viva arriba, así que ves al momento los cambios de tamaño, posición y color.
+- Panel más amplio, con textos más grandes y los mismos colores y formas que la isla.
+- Los ajustes recuerdan la última página y, si dejas un comentario a medio escribir, no se pierde al cerrarlos.
+
+### Correcciones
+- En Comentarios, el botón **Discussions** ya no aparece cortado.
+
 ## [1.2.0] - 2026-12-18
 
 ### Nuevo

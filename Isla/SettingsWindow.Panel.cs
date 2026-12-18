@@ -1,0 +1,229 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace Isla;
+
+/// <summary>
+/// Los ajustes son una extensión de la isla: el panel crece desde la píldora, que queda viva como
+/// cabecera, y se recoge en ella al cerrar. MainWindow decide dónde va; aquí se anima.
+/// </summary>
+public partial class SettingsWindow
+{
+    // Espacio alrededor del panel para la sombra y el rebote de la animación.
+    private const double Side = 48, Above = 16, Below = 64;
+    private const double PanelRadius = 30;
+
+    private static readonly DependencyProperty MorphProperty = DependencyProperty.Register(
+        "Morph", typeof(double), typeof(SettingsWindow), new PropertyMetadata(0.0, (d, _) => ((SettingsWindow)d).ApplyMorph()));
+
+    private Rect _pill, _panel;
+    private double _x = double.NaN, _y = double.NaN, _header = double.NaN;
+    private long _openedAt;
+    private static string _lastPage = "";
+
+    internal bool IsOpen { get; private set; }
+    internal IntPtr Handle => new WindowInteropHelper(this).Handle;
+
+    /// <summary>Hay un comentario a medio escribir o enviándose: al recoger el panel no se pierde.</summary>
+    private bool HasDraft => _fbSending || (FbFormPanel.Visibility == Visibility.Visible &&
+        (FbMessageBox.Text.Trim().Length > 0 || FbSubjectBox.Text.Trim().Length > 0));
+
+    /// <summary>Coloca el panel (coordenadas de pantalla). <paramref name="header"/> es el hueco que ocupa la isla arriba.</summary>
+    internal void Place(double x, double y, double width, double height, double header, bool closeOnLeft)
+    {
+        bool animate = IsOpen && IsVisible;
+        _panel = new Rect(Side, Above, width, height);
+        Body.Width = width;
+        Body.Height = height;
+        Width = width + 2 * Side;
+        Height = height + Above + Below;
+        CloseBtn.HorizontalAlignment = closeOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+
+        if (!x.Equals(_x))
+        {
+            _x = x;
+            Move(LeftProperty, x - Side, animate, 420);
+        }
+        if (!y.Equals(_y))
+        {
+            _y = y;
+            BeginAnimation(TopProperty, null);
+            Top = y - Above;
+        }
+        if (!header.Equals(_header))
+        {
+            _header = header;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            HeaderSpace.BeginAnimation(HeightProperty, animate ? new DoubleAnimation(header, TimeSpan.FromMilliseconds(360)) { EasingFunction = ease } : null);
+            if (!animate) HeaderSpace.Height = header;
+        }
+        ApplyMorph();
+    }
+
+    private void Move(DependencyProperty property, double to, bool animate, int ms)
+    {
+        double from = (double)GetValue(property);
+        BeginAnimation(property, null);
+        SetValue(property, to);
+        if (animate && !double.IsNaN(from))
+            BeginAnimation(property, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(ms))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            });
+    }
+
+    /// <summary>Despliega el panel desde la píldora.</summary>
+    internal void Open(Rect pill)
+    {
+        _pill = ToWindow(pill);
+        IsOpen = true;
+        _openedAt = Environment.TickCount64;
+        ApplyMorph();
+        Show();
+        Activate();
+        Body.IsHitTestVisible = true;
+        BeginAnimation(MorphProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(520))
+        {
+            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.16 }
+        });
+    }
+
+    /// <summary>Recoge el panel en la píldora. Con un comentario a medias, la ventana se conserva oculta.</summary>
+    internal void Collapse()
+    {
+        if (!IsOpen) return;
+        IsOpen = false;
+        Body.IsHitTestVisible = false;
+        CancelResetConfirm();
+        CancelClearLyricsConfirm();
+        if (Island is { } island) _pill = ToWindow(island.SettingsClosing());
+
+        var fold = new DoubleAnimation(0, TimeSpan.FromMilliseconds(380))
+        {
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseInOut }
+        };
+        fold.Completed += (_, _) =>
+        {
+            if (IsOpen) return;
+            if (HasDraft && Island != null) { Hide(); Island.SettingsClosed(); }
+            else Close();
+        };
+        BeginAnimation(MorphProperty, fold);
+    }
+
+    private Rect ToWindow(Rect screen) => new(screen.X - _x + Side, screen.Y - _y + Above, screen.Width, screen.Height);
+
+    private void ApplyMorph()
+    {
+        if (_panel.Width <= 0) return;
+        double t = (double)GetValue(MorphProperty);
+        double w = Math.Max(0, Mix(_pill.Width, _panel.Width, t)), h = Math.Max(0, Mix(_pill.Height, _panel.Height, t));
+        var rect = new Rect(Mix(_pill.X, _panel.X, t), Mix(_pill.Y, _panel.Y, t), w, h);
+        double radius = Math.Min(Mix(Math.Min(_pill.Height / 2, 32), PanelRadius, t), Math.Min(w, h) / 2);
+
+        foreach (var shape in new[] { Shade, Shell })
+        {
+            shape.Margin = new Thickness(rect.X, rect.Y, 0, 0);
+            shape.Width = w;
+            shape.Height = h;
+            shape.CornerRadius = new CornerRadius(radius);
+        }
+        Shade.Opacity = Math.Clamp(t * 1.6, 0, 1);
+
+        double shown = Math.Clamp((t - 0.4) / 0.5, 0, 1);
+        Content_.Opacity = shown;
+        ContentSlide.Y = (1 - shown) * -18;
+        var clip = new RectangleGeometry(new Rect(rect.X - _panel.X, rect.Y - _panel.Y, w, h), radius, radius);
+        clip.Freeze();
+        Body.Clip = clip;
+
+        static double Mix(double a, double b, double t) => a + (b - a) * t;
+    }
+
+    private void InitPanel()
+    {
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            Native.SetWindowLong(hwnd, Native.GWL_EXSTYLE, Native.GetWindowLong(hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_TOOLWINDOW);
+            HwndSource.FromHwnd(hwnd)?.AddHook(StayBehindIsland);
+        };
+        Deactivated += (_, _) =>
+        {
+            if (Island == null || !IsOpen || Native.GetForegroundWindow() == Island.Handle) return;
+            // Al abrir desde el menú de la bandeja, Windows puede devolver el foco a otra ventana.
+            if (Environment.TickCount64 - _openedAt < 350) Dispatcher.BeginInvoke(() => { if (IsOpen) Activate(); });
+            else Collapse();
+        };
+        Loaded += (_, _) =>
+        {
+            MoveNavGlow(animate: false);
+            if (IsOpen) return;
+            var area = SystemParameters.WorkArea; // Vista previa sin isla
+            Place(area.Left + (area.Width - 980) / 2, area.Top + 6, 980, Math.Min(700, area.Height - 30), 70, false);
+            Open(new Rect(area.Left + area.Width / 2 - 125, area.Top + 6, 250, 46));
+        };
+    }
+
+    /// <summary>La píldora siempre se dibuja encima del panel, aunque este tenga el foco.</summary>
+    private IntPtr StayBehindIsland(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_WINDOWPOSCHANGING = 0x0046;
+        const uint SWP_NOZORDER = 0x0004;
+        if (msg != WM_WINDOWPOSCHANGING || Island?.Handle is not { } island || island == IntPtr.Zero) return IntPtr.Zero;
+        var pos = Marshal.PtrToStructure<WindowPos>(lParam);
+        if ((pos.Flags & SWP_NOZORDER) != 0 || pos.After == island) return IntPtr.Zero;
+        pos.After = island;
+        Marshal.StructureToPtr(pos, lParam, false);
+        return IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPos { public IntPtr Hwnd, After; public int X, Y, Cx, Cy; public uint Flags; }
+
+    private RadioButton ActiveNav()
+    {
+        foreach (var nav in new[] { NavBehavior, NavLyrics, NavActivities, NavAdvanced, NavSystem, NavFeedback })
+            if (nav.IsChecked == true) return nav;
+        return NavAppearance;
+    }
+
+    private void MoveNavGlow(bool animate)
+    {
+        var nav = ActiveNav();
+        _lastPage = nav.Name;
+        if (nav.ActualHeight <= 0) return;
+        double y = nav.TranslatePoint(new Point(0, 0), NavHost).Y;
+        NavGlow.Height = nav.ActualHeight;
+        NavGlowSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, TimeSpan.FromMilliseconds(animate ? 380 : 0))
+        {
+            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 }
+        });
+    }
+
+    /// <summary>El contenido se desvanece en los bordes al desplazarse, en lugar de cortarse en seco.</summary>
+    private void ContentScroll_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double h = e.NewSize.Height;
+        if (h < 80) return;
+        var mask = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(0, h) };
+        mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+        mask.GradientStops.Add(new GradientStop(Colors.Black, 14 / h));
+        mask.GradientStops.Add(new GradientStop(Colors.Black, 1 - 28 / h));
+        mask.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
+        mask.Freeze();
+        ContentScroll.OpacityMask = mask;
+    }
+
+    private void ClosePanel_Click(object sender, RoutedEventArgs e)
+    {
+        if (Island == null) Close();
+        else Collapse();
+    }
+}

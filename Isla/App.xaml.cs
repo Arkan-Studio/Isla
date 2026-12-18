@@ -89,6 +89,8 @@ public partial class App : Application
         _mutex = new Mutex(true, "Isla.DynamicIsland.SingleInstance", out bool isNew);
         if (!isNew)
         {
+            // Esta copia la abrió el usuario: cede a la que ya corre el permiso para traer los ajustes al frente.
+            Native.AllowSetForegroundWindow(Native.ASFW_ANY);
             _openSettings.Set();
             Shutdown();
             return;
