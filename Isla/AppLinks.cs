@@ -16,9 +16,22 @@ internal static class AppLinks
 
     /// <summary>Base única del backend de feedback (Cloudflare Pages).</summary>
     public const string FeedbackBaseUrl = "https://arkan-web.pages.dev";
-    public const string FeedbackEndpoint = FeedbackBaseUrl + "/api/feedback";
+    public const string FeedbackPath = "/api/feedback";
 
-    // TODO(david): reemplazar por la URL real de donaciones (Ko-fi, GitHub Sponsors, etc.).
+    /// <summary>En compilaciones Debug se puede apuntar a un servidor local con ISLA_FEEDBACK_URL (p. ej. npm run dev).</summary>
+    public static string FeedbackEndpoint
+    {
+        get
+        {
+#if DEBUG
+            string? local = Environment.GetEnvironmentVariable("ISLA_FEEDBACK_URL");
+            if (!string.IsNullOrWhiteSpace(local)) return local;
+#endif
+            return FeedbackBaseUrl + FeedbackPath;
+        }
+    }
+
+    // TODO(arkan): reemplazar por la URL real de donaciones (Ko-fi, GitHub Sponsors, etc.).
     // Usar la misma URL en la web (pie global, cierre de /isla/ y FAQ).
     public const string SUPPORT_URL = "https://example.com/TODO-support-url";
 
