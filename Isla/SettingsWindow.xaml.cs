@@ -493,8 +493,7 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            string exe = Installer.DefaultInstallExe;
-            if (!File.Exists(exe)) return;
+            if (Installer.InstalledExe is not { } exe) return;
             Process.Start(new ProcessStartInfo(exe, "--uninstall") { UseShellExecute = true })?.Dispose();
         }
         catch (Exception error) { Log.Error("Ajustes: abrir desinstalador", error); }

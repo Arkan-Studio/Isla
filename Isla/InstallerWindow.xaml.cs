@@ -63,7 +63,6 @@ public partial class InstallerWindow : Window
     private int _lastTelemetryVal = -1;
     private int _lastNativeVal = -1;
     private long _lastStageTick;
-    private long _lastProgressAnimTick;
 
     private readonly List<LyricText> _karaokeControls = new();
     private readonly List<LyricLine> _karaokeLines = new();
@@ -2270,27 +2269,19 @@ public partial class InstallerWindow : Window
 
         try
         {
-            SetMilestoneState(1, 1);
-            await SetProgressAsync(@"C:\Program Files\Isla", 0.16);
-            await Task.Run(Installer.StopRunningInstances);
-            string targetDir = Installer.DefaultInstallDir;
             string targetExe = Installer.DefaultInstallExe;
-            Directory.CreateDirectory(targetDir);
-            await Task.Delay(200);
-            SetMilestoneState(1, 2);
 
-            SetMilestoneState(2, 1);
-            await SetProgressAsync(@"C:\Program Files\Isla\Isla.exe", 0.30);
-            string sourceExe = Environment.ProcessPath ?? throw new InvalidOperationException("No se pudo localizar el ejecutable.");
-            if (!string.Equals(Path.GetFullPath(sourceExe), Path.GetFullPath(targetExe), StringComparison.OrdinalIgnoreCase))
+            SetMilestoneState(1, 1);
+            await SetProgressAsync(Installer.DefaultInstallDir, 0.12);
+            await Task.Delay(200);
+            using (var elevated = StartElevatedInstall())
             {
-                await CopyFileWithProgressAsync(sourceExe, targetExe, 0.30, 0.74);
-                CopyCompanionFilesIfAny(sourceExe, targetDir);
+                SetMilestoneState(1, 2);
+                SetMilestoneState(2, 1);
+                await SetProgressAsync(targetExe, 0.30);
+                await FollowElevatedInstallAsync(elevated, 0.30, 0.74);
             }
-            else
-            {
-                await SetProgressAsync(@"C:\Program Files\Isla\Isla.exe", 0.74);
-            }
+            await Task.Run(Installer.RemoveLegacyInstall);
             SetMilestoneState(2, 2);
 
             SetMilestoneState(3, 1);
@@ -2301,8 +2292,8 @@ public partial class InstallerWindow : Window
 
             SetMilestoneState(4, 1);
             await SetProgressAsync(_english ? "Windows Installed Apps" : "Aplicaciones instaladas de Windows", 0.96);
-            await Task.Run(() => Installer.Register(targetExe));
-            await SetProgressAsync(@"C:\Program Files\Isla\Isla.exe", 1.0);
+            await Task.Delay(160);
+            await SetProgressAsync(targetExe, 1.0);
             SetMilestoneState(4, 2);
             await Task.Delay(320);
 
@@ -2360,55 +2351,50 @@ public partial class InstallerWindow : Window
         await Task.Delay(380);
     }
 
-    private async Task CopyFileWithProgressAsync(string source, string destination, double fromProgress, double toProgress)
+    /// <summary>
+    /// Abre el mismo ejecutable con permisos de administrador para escribir en Program Files.
+    /// El aviso de Windows aparece aquí; si se cancela, no se ha modificado nada.
+    /// </summary>
+    private Process StartElevatedInstall()
     {
-        string tmp = $"{destination}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+        string sourceExe = Environment.ProcessPath ?? throw new InvalidOperationException("No se pudo localizar el ejecutable.");
         try
         {
-            const int bufferSize = 256 * 1024;
-            var buffer = new byte[bufferSize];
-            long total = new FileInfo(source).Length;
-            long copied = 0;
-
-            await using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize, useAsync: true))
-            await using (var output = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize, useAsync: true))
+            return Process.Start(new ProcessStartInfo(sourceExe, $"{Installer.ElevatedInstallArg} {Environment.ProcessId}")
             {
-                int read;
-                while ((read = await input.ReadAsync(buffer.AsMemory(0, bufferSize))) > 0)
-                {
-                    await output.WriteAsync(buffer.AsMemory(0, read));
-                    copied += read;
-                    double ratio = total > 0 ? (double)copied / total : 1;
-                    long now = Environment.TickCount64;
-                    if (ratio >= 1.0 || now - _lastProgressAnimTick >= 45)
-                    {
-                        _lastProgressAnimTick = now;
-                        UpdateProgressBar(fromProgress + (toProgress - fromProgress) * ratio);
-                    }
-                }
-            }
-
-            File.Move(tmp, destination, overwrite: true);
+                UseShellExecute = true,
+                Verb = "runas",
+            }) ?? throw new InvalidOperationException("No se pudo iniciar la instalación.");
         }
-        finally
+        catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
         {
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            throw new InvalidOperationException(_english
+                ? "Windows needs your permission to install in Program Files. Try again and choose Yes."
+                : "Windows necesita tu permiso para instalar en Archivos de programa. Inténtalo de nuevo y elige «Sí».");
         }
     }
 
-    private static void CopyCompanionFilesIfAny(string sourceExe, string targetDir)
+    /// <summary>Muestra el avance real leyendo el tamaño del archivo provisional mientras se copia.</summary>
+    private async Task FollowElevatedInstallAsync(Process elevated, double fromProgress, double toProgress)
     {
-        string? sourceDir = Path.GetDirectoryName(sourceExe);
-        if (string.IsNullOrEmpty(sourceDir)) return;
-        string deps = Path.Combine(sourceDir, "Isla.deps.json");
-        if (!File.Exists(deps)) return;
-        foreach (var file in Directory.GetFiles(sourceDir))
+        string staging = Path.Combine(Installer.DefaultInstallDir, Installer.StagingFileName);
+        long total = new FileInfo(Environment.ProcessPath!).Length;
+        var exited = elevated.WaitForExitAsync();
+        while (await Task.WhenAny(exited, Task.Delay(90)) != exited)
         {
-            string name = Path.GetFileName(file);
-            if (name.Equals(Path.GetFileName(sourceExe), StringComparison.OrdinalIgnoreCase)) continue;
-            if (name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)) continue;
-            try { File.Copy(file, Path.Combine(targetDir, name), overwrite: true); } catch { }
+            try
+            {
+                var file = new FileInfo(staging);
+                if (file.Exists && total > 0)
+                    UpdateProgressBar(fromProgress + (toProgress - fromProgress) * Math.Min(1, (double)file.Length / total));
+            }
+            catch { }
         }
+        if (elevated.ExitCode != 0)
+            throw new InvalidOperationException(_english
+                ? "Files could not be copied to Program Files. Close Isla and try again."
+                : "No se pudieron copiar los archivos a Archivos de programa. Cierra Isla e inténtalo de nuevo.");
+        UpdateProgressBar(toProgress);
     }
 
     private Task SetProgressAsync(string text, double progress)

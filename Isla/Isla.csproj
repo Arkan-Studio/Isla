@@ -15,7 +15,7 @@
     <Company>Arkan Studio</Company>
     <Authors>Arkan Studio</Authors>
     <Description>Isla by ARKAN</Description>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <ApplicationIcon>Isla.ico</ApplicationIcon>
     <!-- Solo los idiomas que usa Isla: evita empaquetar recursos de .NET en otros idiomas. -->
     <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>

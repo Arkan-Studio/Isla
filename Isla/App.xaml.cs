@@ -17,6 +17,14 @@ public partial class App : Application
         HookErrorLog();
         Loc.Apply(Settings.Current.Language);
 
+        if (e.Args.Length > 0 && e.Args[0] == Installer.ElevatedInstallArg)
+        {
+            // Copia elevada lanzada por el instalador: sin ventana, devuelve 0 si todo salió bien.
+            int installerPid = e.Args.Length > 1 && int.TryParse(e.Args[1], out int pid) ? pid : -1;
+            Shutdown(Installer.RunElevatedInstall(installerPid));
+            return;
+        }
+
         if (e.Args.Length > 0 && e.Args[0] == "--uninstall")
         {
             base.OnStartup(e);

@@ -21,12 +21,26 @@ internal static class Installer
     private static string DefaultLocalProgramsDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
 
-    internal static string DefaultInstallDir => Path.Combine(DefaultLocalProgramsDir, "Isla");
+    /// <summary>Instalación para todo el equipo: C:\Program Files\Isla (requiere permisos de administrador).</summary>
+    internal static string DefaultInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Isla");
     internal static string DefaultInstallExe => Path.Combine(DefaultInstallDir, "Isla.exe");
+
+    /// <summary>Ubicación por usuario que usaban las versiones 1.1.0 y 1.1.1; se migra al instalar.</summary>
+    internal static string LegacyInstallDir => Path.Combine(DefaultLocalProgramsDir, "Isla");
+    internal static string LegacyInstallExe => Path.Combine(LegacyInstallDir, "Isla.exe");
+
     internal static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Isla.lnk");
     internal static string DesktopShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Isla.lnk");
 
-    internal static bool IsAlreadyInstalled() => File.Exists(DefaultInstallExe);
+    /// <summary>Argumento del proceso elevado que copia los archivos y registra Isla en Windows.</summary>
+    internal const string ElevatedInstallArg = "--install-files";
+    internal const string StagingFileName = "Isla.exe.installing";
+
+    /// <summary>Ejecutable instalado (nueva ubicación o la antigua por usuario), o null.</summary>
+    internal static string? InstalledExe =>
+        File.Exists(DefaultInstallExe) ? DefaultInstallExe : File.Exists(LegacyInstallExe) ? LegacyInstallExe : null;
+
+    internal static bool IsAlreadyInstalled() => InstalledExe != null;
 
     internal static bool ShouldRunInstaller(string[] args, string? processPath)
     {
@@ -78,7 +92,8 @@ internal static class Installer
 
     public static void RegisterIfInstalled()
     {
-        if (Environment.ProcessPath is { } exe) Register(exe);
+        // En Program Files el registro (HKLM) lo hace el instalador elevado; Isla corre sin permisos.
+        if (Environment.ProcessPath is { } exe && !RequiresElevation(Path.GetDirectoryName(exe))) Register(exe);
     }
 
     internal static void Register(string exe)
@@ -88,7 +103,8 @@ internal static class Installer
             string? dir = Path.GetDirectoryName(exe);
             if (!IsSafeInstallDir(dir)) return;
 
-            using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
+            RegistryKey hive = RequiresElevation(dir) ? Registry.LocalMachine : Registry.CurrentUser;
+            using var key = hive.CreateSubKey(UninstallKey);
             key.SetValue("DisplayName", "Isla");
             key.SetValue("DisplayIcon", $"\"{exe}\",0");
             key.SetValue("DisplayVersion", Version);
@@ -117,7 +133,8 @@ internal static class Installer
         catch (Exception error) { Log.Error("Instalador: inicio automático", error); }
     }
 
-    internal static void StopRunningInstances()
+    /// <param name="keepPid">Proceso que no debe cerrarse (la ventana del instalador), además del actual.</param>
+    internal static void StopRunningInstances(int keepPid = -1)
     {
         int self = Environment.ProcessId;
         for (int pass = 0; pass < 2; pass++)
@@ -127,7 +144,7 @@ internal static class Installer
             {
                 using (p)
                 {
-                    if (p.Id == self) continue;
+                    if (p.Id == self || p.Id == keepPid) continue;
                     try
                     {
                         p.Kill();
@@ -161,8 +178,113 @@ internal static class Installer
         }
     }
 
+    /// <summary>
+    /// Proceso elevado (Isla-Setup.exe --install-files): copia el ejecutable a Program Files y registra
+    /// Isla en "Aplicaciones instaladas". El resto (accesos directos, inicio automático, abrir Isla) lo
+    /// hace el instalador sin permisos, para que todo quede a nombre del usuario.
+    /// </summary>
+    internal static int RunElevatedInstall(int installerPid)
+    {
+        try
+        {
+            string source = Environment.ProcessPath ?? throw new InvalidOperationException("No se pudo localizar el ejecutable.");
+            string targetDir = DefaultInstallDir;
+            string targetExe = DefaultInstallExe;
+            StopRunningInstances(installerPid);
+            Directory.CreateDirectory(targetDir);
+
+            if (!string.Equals(Path.GetFullPath(source), Path.GetFullPath(targetExe), StringComparison.OrdinalIgnoreCase))
+            {
+                // Se copia a un archivo provisional (el instalador lee su tamaño para mostrar el progreso).
+                string staging = Path.Combine(targetDir, StagingFileName);
+                File.Copy(source, staging, overwrite: true);
+                File.Move(staging, targetExe, overwrite: true);
+                CopyCompanionFilesIfAny(source, targetDir);
+            }
+
+            Register(targetExe);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Log.Error("Instalador elevado: copiar archivos", error);
+            return 1;
+        }
+    }
+
+    /// <summary>Solo en compilaciones de desarrollo (no single-file): copia las DLL que acompañan al ejecutable.</summary>
+    private static void CopyCompanionFilesIfAny(string sourceExe, string targetDir)
+    {
+        string? sourceDir = Path.GetDirectoryName(sourceExe);
+        if (string.IsNullOrEmpty(sourceDir)) return;
+        if (!File.Exists(Path.Combine(sourceDir, "Isla.deps.json"))) return;
+        foreach (var file in Directory.GetFiles(sourceDir))
+        {
+            string name = Path.GetFileName(file);
+            if (name.Equals(Path.GetFileName(sourceExe), StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)) continue;
+            try { File.Copy(file, Path.Combine(targetDir, name), overwrite: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Quita la instalación por usuario de versiones anteriores (%LOCALAPPDATA%\Programs\Isla).
+    /// Los datos del usuario (%APPDATA%\Isla) se conservan.
+    /// </summary>
+    internal static void RemoveLegacyInstall()
+    {
+        if (!Directory.Exists(LegacyInstallDir)) return;
+        try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
+        try
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (run?.GetValue("Isla") is string value && value.Contains(LegacyInstallDir, StringComparison.OrdinalIgnoreCase))
+                run.DeleteValue("Isla", false);
+        }
+        catch { }
+        TryDeleteDir(LegacyInstallDir);
+    }
+
+    private static string PsQuote(string value) => "'" + value.Replace("'", "''") + "'";
+
     internal static bool PerformUninstall(bool keepUserData)
     {
+        string? dir = Path.GetDirectoryName(Environment.ProcessPath ?? "");
+        bool safeDir = IsSafeInstallDir(dir);
+        bool needsAdmin = safeDir && RequiresElevation(dir);
+
+        // Primero lo que necesita permisos: si el usuario cancela el aviso de Windows, no se toca nada.
+        // El script espera a que este proceso termine (sus archivos están en uso) y luego borra.
+        if (safeDir)
+        {
+            var script = new StringBuilder();
+            script.Append($"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; ");
+            script.Append($"Remove-Item -LiteralPath {PsQuote(dir!)} -Recurse -Force -ErrorAction SilentlyContinue; ");
+            if (needsAdmin)
+                script.Append($"Remove-Item -LiteralPath {PsQuote(@"HKLM:\" + UninstallKey)} -Recurse -Force -ErrorAction SilentlyContinue; ");
+            // La caché de extracción (%TEMP%\.net\Isla) también está en uso por este proceso.
+            if (BundleExtractRoot() is { } extractRoot)
+                script.Append($"Remove-Item -LiteralPath {PsQuote(extractRoot)} -Recurse -Force -ErrorAction SilentlyContinue; ");
+
+            try
+            {
+                var psi = new ProcessStartInfo("powershell.exe",
+                    $"-NoProfile -NonInteractive -WindowStyle Hidden -Command \"{script.ToString().Replace("\"", "\\\"")}\"")
+                {
+                    UseShellExecute = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                };
+                if (needsAdmin) psi.Verb = "runas";
+                Process.Start(psi)?.Dispose();
+            }
+            catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
+            {
+                throw new InvalidOperationException(Loc.T(
+                    "Se necesita permiso de administrador para quitar Isla de Archivos de programa.",
+                    "Administrator permission is required to remove Isla from Program Files."));
+            }
+        }
+
         StopRunningInstances();
 
         try { using var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true); run?.DeleteValue("Isla", false); } catch { }
@@ -174,32 +296,6 @@ internal static class Installer
         {
             TryDeleteDir(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Isla"));
             TryDeleteDir(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Isla"));
-        }
-
-        string? dir = Path.GetDirectoryName(Environment.ProcessPath ?? "");
-        bool safeDir = IsSafeInstallDir(dir);
-        bool needsAdmin = safeDir && RequiresElevation(dir);
-
-        if (safeDir)
-        {
-            try
-            {
-                string command = $"/c timeout /t 2 /nobreak >nul & rmdir /s /q \"{dir}\"";
-                // La caché de extracción está en uso por este mismo proceso: se borra después, junto con la carpeta.
-                if (BundleExtractRoot() is { } extractRoot) command += $" & rmdir /s /q \"{extractRoot}\"";
-                var psi = new ProcessStartInfo("cmd.exe", command)
-                {
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                };
-                if (needsAdmin) psi.Verb = "runas";
-                Process.Start(psi)?.Dispose();
-            }
-            catch (Exception error)
-            {
-                Log.Error("Desinstalar: borrar carpeta", error);
-                return false;
-            }
         }
         return true;
     }
