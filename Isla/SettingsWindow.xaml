@@ -583,6 +583,65 @@
 
                 <!-- Hueco de la isla: crece cuando esta se despliega -->
                 <Border x:Name="HeaderSpace" Grid.ColumnSpan="2" Height="66"/>
+                <!-- Actualizaciones: buscar, descargar e instalar sin salir del panel -->
+                <Border x:Name="UpdateBar" Grid.ColumnSpan="2" Height="36" Margin="61,15,61,0" Padding="14,0,4,0" CornerRadius="18" Background="#1AFFFFFF"
+                        VerticalAlignment="Top" HorizontalAlignment="Right" Opacity="0" IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="UpdateBarSlide"/>
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox x:Name="UpdateBarDone" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource CheckGeo}" Stroke="#30D158" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <DockPanel>
+                                <TextBlock x:Name="UpdateBarPercent" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource TextSub}" Margin="12,0,0,0"
+                                           VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                <TextBlock x:Name="UpdateBarText" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Border x:Name="UpdateBarTrack" Width="168" Height="3" CornerRadius="1.5" Background="#2EFFFFFF" Margin="0,4,0,0" Visibility="Collapsed">
+                                <Border x:Name="UpdateBarFill" Width="0" CornerRadius="1.5" Background="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                            </Border>
+                        </StackPanel>
+                        <Button x:Name="UpdateBarBtn" Click="UpdateAction_Click" Height="28" Cursor="Hand" FontSize="12.5" FontWeight="SemiBold" Foreground="White">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bg" Background="{StaticResource AccentBrush}" CornerRadius="14" Padding="13,0">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="#2E97FF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bg" Property="Opacity" Value="0.8"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="UpdateBarCancel" Click="UpdateCancel_Click" Width="28" Height="28" Cursor="Hand" ToolTip="{DynamicResource S_Cancel}" Visibility="Collapsed">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bg" Background="Transparent" CornerRadius="14">
+                                        <Viewbox Width="13" Height="13">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="{StaticResource CloseGeo}" Stroke="#D9FFFFFF" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="#30FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
                 <Button x:Name="CloseBtn" Grid.ColumnSpan="2" Width="36" Height="36" Margin="15,15,15,0" VerticalAlignment="Top" HorizontalAlignment="Right"
                         Cursor="Hand" Click="ClosePanel_Click" ToolTip="{DynamicResource S_TipCloseSettings}"
                         AutomationProperties.Name="{DynamicResource S_TipCloseSettings}">
@@ -1270,7 +1329,7 @@
                                     <TextBlock x:Name="UpdateTitle" Style="{StaticResource RowTitle}"/>
                                     <TextBlock x:Name="UpdateSub" Style="{StaticResource RowSub}"/>
                                 </StackPanel>
-                                <Button x:Name="UpdateBtn" Click="Update_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <Button x:Name="UpdateBtn" Click="UpdateAction_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
                             <Border Style="{StaticResource Sep}"/>
                             <Grid Style="{StaticResource Row}">

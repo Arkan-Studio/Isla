@@ -1,6 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -11,7 +9,6 @@ public partial class MainWindow
 {
     // Se mira cada media hora si toca; la consulta a GitHub sigue siendo una al día.
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromSeconds(20) };
-    private CancellationTokenSource? _updateDownload;
     private bool _updateBusy;
 
     private void StartUpdateChecks()
@@ -22,6 +19,7 @@ public partial class MainWindow
             await OfferUpdateIfDueAsync();
         };
         _updateTimer.Start();
+        UpdateFlow.Changed += OnUpdateChanged;
         _ = Task.Run(UpdateCheck.CleanDownloads);
 
         string previous = S.LastRunVersion;
@@ -43,16 +41,32 @@ public partial class MainWindow
             if (release == null || _fullscreen || _card != null) return;
             S.LastUpdatePromptUtc = DateTime.UtcNow.ToString("o");
             Settings.Write();
-            OfferUpdate(release);
+            UpdateFlow.Sync();
+            if (!SettingsOpen) OfferUpdate(release); // Con los ajustes abiertos, se ve en su cabecera.
         }
         catch (Exception error) { Log.Error("Actualizaciones: aviso", error); }
         finally { _updateBusy = false; }
     }
 
-    /// <summary>Muestra la tarjeta de actualización (aviso diario o botón de Ajustes).</summary>
+    private UpdateStage _updateShown;
+
+    private void OnUpdateChanged()
+    {
+        bool changed = _updateShown != UpdateFlow.Stage, finished = _updateShown == UpdateStage.Downloading;
+        _updateShown = UpdateFlow.Stage;
+        if (!changed) return;
+        if (SettingsOpen) { UpdateBubble(); PlaceCard(); }
+        // La descarga terminó con los ajustes recogidos: se avisa bajo la píldora.
+        else if (finished && UpdateFlow.Stage is UpdateStage.Ready or UpdateStage.Failed && !_fullscreen && _guide == null) OfferDownloaded();
+    }
+
+    /// <summary>Con los ajustes abiertos, la isla deja libre el lado de la cabecera donde va la actualización.</summary>
+    private bool HeaderBusy => SettingsOpen && UpdateFlow.Visible;
+
+    /// <summary>Aviso de versión nueva bajo la píldora. La descarga sigue en la cabecera de los ajustes.</summary>
     internal void OfferUpdate(ReleaseInfo release)
     {
-        if (_updateDownload != null) return;
+        if (UpdateFlow.Busy || UpdateFlow.Stage == UpdateStage.Ready) return;
         _guide = null;
         ShowCard(CloseCard);
         if (_card is not { } card) return;
@@ -67,52 +81,42 @@ public partial class MainWindow
             {
                 S.SkippedVersion = release.Version.ToString();
                 Settings.Write();
+                UpdateFlow.Sync();
                 CloseCard();
             }),
             (Loc.T("Más tarde", "Later"), CloseCard),
             (direct ? Loc.T("Actualizar", "Update") : Loc.T("Descargar", "Download"), () =>
             {
-                if (direct) _ = InstallUpdateAsync(release);
-                else { CloseCard(); AppLinks.Open(AppLinks.DownloadUrl); }
+                CloseCard();
+                if (direct) OpenSettings();
+                _ = UpdateFlow.DownloadAsync();
             }));
         card.Show();
         PlaceCard();
     }
 
-    private async Task InstallUpdateAsync(ReleaseInfo release)
+    private void OfferDownloaded()
     {
-        if (_updateDownload != null || _card is not { } card) return;
-        using var cancel = new CancellationTokenSource();
-        _updateDownload = cancel;
-        card.Closed += (_, _) => { if (ReferenceEquals(_updateDownload, cancel)) cancel.Cancel(); };
-        string title = Loc.T($"Descargando Isla {release.Version}", $"Downloading Isla {release.Version}");
-        card.Notes(null);
-        card.Progress(0);
-        card.Describe("RefreshGeo", title, Loc.T("Puedes seguir usando Isla mientras tanto.", "You can keep using Isla in the meantime."));
-        card.Buttons((Loc.T("Cancelar", "Cancel"), CloseCard), null, null);
-        try
-        {
-            string setup = await UpdateCheck.DownloadAsync(release, new Progress<double>(v => card.Progress(v)), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested();
-            // El instalador pide permiso, cierra esta copia, reemplaza los archivos y vuelve a abrir Isla.
-            Process.Start(new ProcessStartInfo(setup, Installer.UpdateArg) { UseShellExecute = true })?.Dispose();
-            _updateDownload = null;
-            if (ReferenceEquals(_card, card)) CloseCard();
-        }
-        catch (Exception error)
-        {
-            _updateDownload = null;
-            if (cancel.IsCancellationRequested) return;
-            Log.Error("Actualizaciones: descargar", error);
-            if (!ReferenceEquals(_card, card)) return;
-            card.Progress(null);
+        bool ready = UpdateFlow.Stage == UpdateStage.Ready;
+        ShowCard(CloseCard);
+        if (_card is not { } card) return;
+        if (ready)
+            card.Describe("CheckGeo",
+                Loc.T($"Isla {UpdateFlow.Version} está lista para instalar", $"Isla {UpdateFlow.Version} is ready to install"),
+                Loc.T("Windows te pedirá permiso. Isla se cerrará un momento y volverá a abrirse sola.",
+                      "Windows will ask for permission. Isla closes for a moment and reopens by itself."));
+        else
             card.Describe("RefreshGeo",
-                Loc.T("No se pudo actualizar", "The update didn't go through"),
-                Loc.T("Isla sigue funcionando como siempre. Revisa tu conexión e inténtalo de nuevo, o descarga el instalador desde la web.",
-                      "Isla keeps working as usual. Check your connection and try again, or download the installer from the website."));
-            card.Buttons((Loc.T("Cerrar", "Close"), CloseCard),
-                (Loc.T("Ir a la web", "Open website"), () => { CloseCard(); AppLinks.Open(AppLinks.DownloadUrl); }),
-                (Loc.T("Reintentar", "Try again"), () => { _ = InstallUpdateAsync(release); }));
-        }
+                Loc.T("No se pudo descargar la actualización", "The update couldn't be downloaded"),
+                Loc.T("Isla sigue funcionando como siempre. Revisa tu conexión e inténtalo de nuevo.",
+                      "Isla keeps working as usual. Check your connection and try again."));
+        card.Buttons(null, (Loc.T("Más tarde", "Later"), CloseCard),
+            (ready ? Loc.T("Instalar", "Install") : Loc.T("Reintentar", "Try again"), () =>
+            {
+                CloseCard();
+                _ = ready ? UpdateFlow.InstallAsync() : UpdateFlow.DownloadAsync();
+            }));
+        card.Show();
+        PlaceCard();
     }
 }

@@ -22,6 +22,7 @@ public partial class SettingsWindow
         "Morph", typeof(double), typeof(SettingsWindow), new PropertyMetadata(0.0, (d, _) => ((SettingsWindow)d).ApplyMorph()));
 
     private Rect _pill, _panel;
+    private double _room;
     private double _x = double.NaN, _y = double.NaN, _header = double.NaN;
     private long _openedAt;
     private static string _lastPage = "";
@@ -34,8 +35,11 @@ public partial class SettingsWindow
         (FbMessageBox.Text.Trim().Length > 0 || FbSubjectBox.Text.Trim().Length > 0));
 
     /// <summary>Coloca el panel (coordenadas de pantalla). <paramref name="header"/> es el hueco que ocupa la isla arriba.</summary>
-    internal void Place(double x, double y, double width, double height, double header, bool closeOnLeft)
+    internal void Place(double x, double y, double width, double height, double header, double room, bool closeOnLeft)
     {
+        _room = room;
+        UpdateBar.HorizontalAlignment = closeOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        RenderUpdateBar();
         bool animate = IsOpen && IsVisible;
         _panel = new Rect(Side, Above, width, height);
         Body.Width = width;
@@ -148,6 +152,8 @@ public partial class SettingsWindow
 
     private void InitPanel()
     {
+        UpdateFlow.Changed += OnUpdateFlow;
+        Closed += (_, _) => UpdateFlow.Changed -= OnUpdateFlow;
         SourceInitialized += (_, _) =>
         {
             var hwnd = new WindowInteropHelper(this).Handle;
@@ -166,7 +172,7 @@ public partial class SettingsWindow
             MoveNavGlow(animate: false);
             if (IsOpen) return;
             var area = SystemParameters.WorkArea; // Vista previa sin isla
-            Place(area.Left + (area.Width - 980) / 2, area.Top + 6, 980, Math.Min(700, area.Height - 30), 70, false);
+            Place(area.Left + (area.Width - 980) / 2, area.Top + 6, 980, Math.Min(700, area.Height - 30), 70, 365, false);
             Open(new Rect(area.Left + area.Width / 2 - 125, area.Top + 6, 250, 46));
         };
     }
@@ -206,6 +212,67 @@ public partial class SettingsWindow
             EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 }
         });
     }
+
+    private void OnUpdateFlow()
+    {
+        RenderUpdateBar();
+        RefreshUpdateRow();
+    }
+
+    /// <summary>Estado de la actualización en la cabecera, entre la isla y el botón de cerrar.</summary>
+    private void RenderUpdateBar()
+    {
+        var stage = UpdateFlow.Stage;
+        bool downloading = stage == UpdateStage.Downloading;
+        UpdateBarText.Text = stage switch
+        {
+            UpdateStage.Checking => Loc.T("Buscando actualizaciones…", "Checking for updates…"),
+            UpdateStage.Current => Loc.T("Isla está al día", "Isla is up to date"),
+            UpdateStage.CheckFailed => Loc.T("Sin conexión con GitHub", "Can't reach GitHub"),
+            UpdateStage.Available => Loc.T($"Isla {UpdateFlow.Version} disponible", $"Isla {UpdateFlow.Version} available"),
+            UpdateStage.Downloading => Loc.T($"Descargando {UpdateFlow.Version}", $"Downloading {UpdateFlow.Version}"),
+            UpdateStage.Ready => Loc.T("Lista para instalar", "Ready to install"),
+            UpdateStage.Launching => Loc.T("Abriendo instalador…", "Opening installer…"),
+            UpdateStage.Failed => Loc.T("No se pudo descargar", "Download failed"),
+            _ => UpdateBarText.Text
+        };
+        string? action = UpdateAction(stage);
+        UpdateBarBtn.Content = action;
+        UpdateBarBtn.Visibility = action != null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBarCancel.Visibility = UpdateBarTrack.Visibility = UpdateBarPercent.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBarPercent.Text = $"{Math.Round(UpdateFlow.Progress * 100)} %";
+        UpdateBarDone.Visibility = stage is UpdateStage.Current or UpdateStage.Ready ? Visibility.Visible : Visibility.Collapsed;
+        double full = UpdateBarTrack.Width;
+        UpdateBarFill.BeginAnimation(WidthProperty, new DoubleAnimation(full * Math.Clamp(UpdateFlow.Progress, 0, 1), TimeSpan.FromMilliseconds(downloading ? 220 : 0)));
+
+        UpdateBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        bool show = stage != UpdateStage.None && _room >= UpdateBar.DesiredSize.Width - 53; // 61 de margen a un solo lado, 8 de aire
+        if (show == UpdateBar.IsHitTestVisible) return;
+        UpdateBar.IsHitTestVisible = show;
+        UpdateBar.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(show ? 260 : 140)));
+        UpdateBarSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(show ? -10 : 0, show ? 0 : -6, TimeSpan.FromMilliseconds(show ? 380 : 140))
+        {
+            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = show ? 0.4 : 0 }
+        });
+    }
+
+    /// <summary>Texto del botón principal en cada estado, o null si no hay nada que pulsar.</summary>
+    private static string? UpdateAction(UpdateStage stage) => stage switch
+    {
+        UpdateStage.Available => UpdateCheck.CanInstall ? Loc.T("Actualizar", "Update") : Loc.T("Descargar", "Download"),
+        UpdateStage.Ready => Loc.T("Instalar", "Install"),
+        UpdateStage.Failed or UpdateStage.CheckFailed => Loc.T("Reintentar", "Retry"),
+        _ => null
+    };
+
+    private void UpdateAction_Click(object sender, RoutedEventArgs e) => _ = UpdateFlow.Stage switch
+    {
+        UpdateStage.Available or UpdateStage.Failed => UpdateFlow.DownloadAsync(),
+        UpdateStage.Ready => UpdateFlow.InstallAsync(),
+        _ => UpdateFlow.CheckAsync()
+    };
+
+    private void UpdateCancel_Click(object sender, RoutedEventArgs e) => UpdateFlow.Cancel();
 
     /// <summary>El contenido se desvanece en los bordes al desplazarse, en lugar de cortarse en seco.</summary>
     private void ContentScroll_SizeChanged(object sender, SizeChangedEventArgs e)

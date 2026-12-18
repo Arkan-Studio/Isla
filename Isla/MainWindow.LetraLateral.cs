@@ -40,7 +40,7 @@ public partial class MainWindow
     private void UpdateLyricSide()
     {
         bool visible = LyricSideReady && _compactPlaying == true && _shown && !Idle && !_fullscreen && !_expanded && !_tucked &&
-                       !_noticeActive && !_volumeMiniTimer.IsEnabled;
+                       !_noticeActive && !_volumeMiniTimer.IsEnabled && !HeaderBusy;
 
         SetIslandShift(visible && S.Position == "Center" ? -PairShift : 0);
         double sc = S.Scale, off = (CompactW + 8) * sc;

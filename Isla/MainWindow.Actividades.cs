@@ -518,7 +518,7 @@ public partial class MainWindow
         {
             "Left" => new Thickness(12 + off, 6, 0, 0),
             "Right" => new Thickness(0, 6, 12 + off, 0),
-            _ when beside && _lyricsSide => new Thickness(0, 6, 2 * ((CompactW / 2 + gap + bw / 2) * sc - _islandShift), 0),
+            _ when beside && (_lyricsSide || HeaderBusy) => new Thickness(0, 6, 2 * ((CompactW / 2 + gap + bw / 2) * sc - _islandShift), 0),
             _ => new Thickness(beside ? 2 * (CompactW / 2 + gap + bw / 2) * sc : 0, 6, 0, 0),
         };
 
@@ -528,7 +528,7 @@ public partial class MainWindow
         bool isVisible = TimerBubble.Visibility == Visibility.Visible && TimerBubble.IsHitTestVisible;
         if (visible == isVisible) return;
         TimerBubble.IsHitTestVisible = visible;
-        bool onLeftSide = pos == "Right" || (pos == "Center" && _lyricsSide);
+        bool onLeftSide = pos == "Right" || (pos == "Center" && (_lyricsSide || HeaderBusy));
         if (visible)
         {
             TimerBubble.Visibility = Visibility.Visible;

@@ -132,6 +132,7 @@ public partial class MainWindow
         PlaceWindow();
         BringIslandToTop();
         var from = IslandRect();
+        UpdateFlow.Sync();
         _peekTimer.Stop();
         SetLyricsOpen(false);
         SetExpanded(false);
@@ -185,6 +186,15 @@ public partial class MainWindow
         StageShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(inside ? SettingsInset : 0, dur) { EasingFunction = ease });
     }
 
+    /// <summary>Ancho libre en la cabecera entre la isla y el botón de cerrar.</summary>
+    private double HeaderRoom(double width)
+    {
+        double pill = (_expanded ? _lyricsOpen ? ExpandedLyricsW : ExpandedW : CompactW) * S.Scale;
+        double room = S.Position is "Left" or "Right" ? width - SettingsInset - pill : (width - pill) / 2;
+        if (!_expanded && S.Position is "Left" or "Right" && TimerBubble.Visibility == Visibility.Visible) room -= (TimerBubbleWidth + 8) * S.Scale;
+        return room;
+    }
+
     private void PlaceSettings(SettingsWindow panel)
     {
         double width = Math.Min(SettingsW, _workWidth - 24), top = Top + 6;
@@ -196,7 +206,7 @@ public partial class MainWindow
         };
         double island = !_expanded ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
         panel.Place(x, top, width, Math.Max(360, Math.Min(SettingsH, _workBottom - top - 18)),
-            2 * SettingsInset + island * S.Scale, closeOnLeft: S.Position == "Right");
+            2 * SettingsInset + island * S.Scale, HeaderRoom(width), closeOnLeft: S.Position == "Right");
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

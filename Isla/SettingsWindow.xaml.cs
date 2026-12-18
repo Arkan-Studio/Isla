@@ -344,6 +344,7 @@ public partial class SettingsWindow : Window
         CancelClearLyricsConfirm();
         RefreshLabels();
         RefreshUpdateRow();
+        RenderUpdateBar();
         RefreshHotkeysWarning();
         RefreshFeedbackUi();
         _ = RefreshSavedLyricsInfoAsync();
@@ -519,30 +520,23 @@ public partial class SettingsWindow : Window
     private void OpenIssues_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.IssuesUrl);
     private void OpenDiscussions_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DiscussionsUrl);
 
-    private void RefreshUpdateRow(string? status = null)
+    private void RefreshUpdateRow()
     {
+        var stage = UpdateFlow.Stage;
         bool available = UpdateCheck.UpdateAvailable;
-        UpdateTitle.Text = available ? string.Format(Loc.S("S_UpdateAvailable"), S.LatestVersion) : $"Isla {Installer.Version}";
-        UpdateSub.Text = status ?? Loc.S(available ? "S_UpdateAvailableSub" : "S_UpdateCurrentSub");
-        UpdateBtn.Content = Loc.S(available ? "S_UpdateOpen" : "S_UpdateCheckNow");
-    }
-
-    private async void Update_Click(object sender, RoutedEventArgs e)
-    {
-        UpdateBtn.IsEnabled = false;
-        RefreshUpdateRow(Loc.S("S_UpdateChecking"));
-        try
+        UpdateTitle.Text = available ? string.Format(Loc.S("S_UpdateAvailable"), UpdateFlow.Version) : $"Isla {Installer.Version}";
+        UpdateSub.Text = stage switch
         {
-            bool ok = await UpdateCheck.QueryAsync();
-            bool available = UpdateCheck.UpdateAvailable;
-            RefreshUpdateRow(!ok ? Loc.S("S_UpdateFailed") : available ? null : Loc.S("S_UpdateNone"));
-            if (ok && available && UpdateCheck.Latest is { } release && Island is { } island)
-            {
-                island.OfferUpdate(release);
-                island.CloseSettings();
-            }
-        }
-        finally { UpdateBtn.IsEnabled = true; }
+            UpdateStage.Checking => Loc.S("S_UpdateChecking"),
+            UpdateStage.Current => Loc.S("S_UpdateNone"),
+            UpdateStage.CheckFailed => Loc.S("S_UpdateFailed"),
+            UpdateStage.Downloading => Loc.T("Descargando. Puedes cerrar los ajustes mientras tanto.", "Downloading. You can close settings in the meantime."),
+            UpdateStage.Ready => Loc.T("Windows te pedirá permiso e Isla se reabrirá sola.", "Windows will ask for permission and Isla will reopen by itself."),
+            UpdateStage.Failed => Loc.T("Revisa tu conexión e inténtalo de nuevo.", "Check your connection and try again."),
+            _ => Loc.S(available ? "S_UpdateAvailableSub" : "S_UpdateCurrentSub")
+        };
+        UpdateBtn.Content = UpdateAction(available && stage == UpdateStage.None ? UpdateStage.Available : stage) ?? Loc.S("S_UpdateCheckNow");
+        UpdateBtn.IsEnabled = !UpdateFlow.Busy;
     }
 
     private void Guide_Click(object sender, RoutedEventArgs e) => Island?.StartGuide(skipIntro: true);
