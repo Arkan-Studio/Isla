@@ -41,6 +41,8 @@ Isla vive discretamente en el borde superior de tu pantalla y se expande solo cu
 ### Windows SmartScreen y verificación
 Isla aún no está firmada digitalmente, así que Windows puede mostrar «Editor desconocido». Haz clic en **Más información → Ejecutar de todas formas**. Desde 2024 ni siquiera un certificado EV evita el aviso de inmediato: la reputación se construye con las descargas.
 
+En Windows 11, el **Control inteligente de aplicaciones** puede bloquear Isla sin ofrecer esa opción. [Qué puedes hacer](https://arkan-web.pages.dev/isla/instalar/#control-inteligente).
+
 Para verificar la descarga, compara la huella SHA-256 con la del archivo `IslaSetup.exe.sha256` de la Release:
 
 ```powershell
