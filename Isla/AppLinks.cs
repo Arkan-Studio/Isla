@@ -31,9 +31,9 @@ internal static class AppLinks
         }
     }
 
-    // TODO(arkan): reemplazar por la URL real de donaciones (Ko-fi, GitHub Sponsors, etc.).
+    // Página oficial de donaciones de ARKAN.
     // Usar la misma URL en la web (pie global, cierre de /isla/ y FAQ).
-    public const string SUPPORT_URL = "https://example.com/TODO-support-url";
+    public const string SUPPORT_URL = "https://ko-fi.com/arkanstudio";
 
     public static void Open(string url)
     {
