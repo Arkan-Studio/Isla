@@ -3,3 +3,6 @@ contact_links:
   - name: Contacto directo · Arkan Studio
     url: mailto:contacto.arkanstudio@gmail.com
     about: Para consultas privadas o reportes de seguridad (ver SECURITY.md).
+  - name: Ideas y preguntas · Discussions
+    url: https://github.com/Arkan-Studio/Isla/discussions
+    about: Para ideas, preguntas y conversación general (los errores van en Issues).
