@@ -11,7 +11,8 @@ internal static class AppLinks
     public const string NewBugUrl = RepoUrl + "/issues/new?template=bug_report.yml";
     public const string DiscussionsUrl = RepoUrl + "/discussions";
     public const string ReleasesUrl = RepoUrl + "/releases";
-    public const string DownloadUrl = RepoUrl + "/releases/latest/download/Isla-Setup.exe";
+    /// <summary>Entrega la última Release con el nombre «Isla Setup.exe».</summary>
+    public const string DownloadUrl = "https://arkan-web.pages.dev/descargar/isla";
     public const string LatestReleaseApi = "https://api.github.com/repos/Arkan-Studio/Isla/releases/latest";
 
     /// <summary>Base única del backend de feedback (Cloudflare Pages).</summary>

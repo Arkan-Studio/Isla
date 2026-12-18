@@ -179,7 +179,7 @@ internal static class Installer
     }
 
     /// <summary>
-    /// Proceso elevado (Isla-Setup.exe --install-files): copia el ejecutable a Program Files y registra
+    /// Proceso elevado (Isla Setup.exe --install-files): copia el ejecutable a Program Files y registra
     /// Isla en "Aplicaciones instaladas". El resto (accesos directos, inicio automático, abrir Isla) lo
     /// hace el instalador sin permisos, para que todo quede a nombre del usuario.
     /// </summary>

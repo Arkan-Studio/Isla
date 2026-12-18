@@ -5,6 +5,7 @@ Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 ## [1.1.2] - 2026-12-18
 
 ### Cambios
+- El instalador se descarga como **Isla Setup**, con un icono compatible con todas las vistas de Windows y los datos del archivo completos.
 - Isla se instala ahora en `C:\Program Files\Isla`. Windows pide permiso de administrador solo al pulsar **Instalar** (y al desinstalar); Isla sigue funcionando sin permisos especiales.
 - Al actualizar desde 1.1.0 o 1.1.1 se quita la instalación anterior y se conservan tus ajustes.
 - El desinstalador espera a que Isla se cierre antes de borrar sus archivos y, si cancelas el permiso, no modifica nada.

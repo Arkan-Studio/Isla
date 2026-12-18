@@ -26,7 +26,7 @@ jobs:
           dotnet publish Isla/Isla.csproj -c Release -r win-x64 --self-contained `
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
             -o publish
-          Move-Item publish/Isla.exe publish/Isla-Setup.exe -Force
+          Move-Item publish/Isla.exe publish/IslaSetup.exe -Force
 
       # ── Firma de código (opcional) ───────────────────────────────────────────
       # Desactivado hasta que SignPath Foundation apruebe el proyecto (https://signpath.org/).
@@ -38,8 +38,8 @@ jobs:
       #   id: upload-unsigned
       #   uses: actions/upload-artifact@v4
       #   with:
-      #     name: Isla-Setup-unsigned
-      #     path: publish/Isla-Setup.exe
+      #     name: IslaSetup-unsigned
+      #     path: publish/IslaSetup.exe
       #
       # - name: Firmar con SignPath
       #   uses: signpath/github-action-submit-signing-request@v1
@@ -54,13 +54,13 @@ jobs:
       #
       # - name: Usar el binario firmado
       #   shell: pwsh
-      #   run: Copy-Item publish-signed/Isla-Setup.exe publish/Isla-Setup.exe -Force
+      #   run: Copy-Item publish-signed/IslaSetup.exe publish/IslaSetup.exe -Force
 
       - name: Calcular SHA-256
         shell: pwsh
         run: |
-          $hash = (Get-FileHash publish/Isla-Setup.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  Isla-Setup.exe" | Out-File -FilePath publish/Isla-Setup.exe.sha256 -Encoding ascii -NoNewline
+          $hash = (Get-FileHash publish/IslaSetup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  IslaSetup.exe" | Out-File -FilePath publish/IslaSetup.exe.sha256 -Encoding ascii -NoNewline
           Write-Host "SHA-256: $hash"
 
       - name: Extraer notas del CHANGELOG
@@ -85,6 +85,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ github.ref_name }}" `
-            publish/Isla-Setup.exe publish/Isla-Setup.exe.sha256 `
+            publish/IslaSetup.exe publish/IslaSetup.exe.sha256 `
             --title "Isla ${{ github.ref_name }}" `
             --notes-file release-notes.md

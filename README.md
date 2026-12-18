@@ -34,17 +34,17 @@ Isla vive discretamente en el borde superior de tu pantalla y se expande solo cu
 
 ## Instalación
 
-1. Descarga [**Isla-Setup.exe**](https://github.com/Arkan-Studio/Isla/releases/latest/download/Isla-Setup.exe) (última versión en [GitHub Releases](https://github.com/Arkan-Studio/Isla/releases)).
-2. Ejecuta `Isla-Setup.exe` y sigue el asistente.
+1. Descarga [**Isla Setup**](https://arkan-web.pages.dev/descargar/isla) (última versión en [GitHub Releases](https://github.com/Arkan-Studio/Isla/releases)).
+2. Ejecuta **Isla Setup** y sigue el asistente.
 3. Isla se inicia lista en el borde superior de tu monitor.
 
 ### Windows SmartScreen y verificación
 Isla aún no está firmada digitalmente, así que Windows puede mostrar «Editor desconocido». Haz clic en **Más información → Ejecutar de todas formas**. Desde 2024 ni siquiera un certificado EV evita el aviso de inmediato: la reputación se construye con las descargas.
 
-Para verificar la descarga, compara la huella SHA-256 con la del archivo `Isla-Setup.exe.sha256` de la Release:
+Para verificar la descarga, compara la huella SHA-256 con la del archivo `IslaSetup.exe.sha256` de la Release:
 
 ```powershell
-Get-FileHash .\Isla-Setup.exe -Algorithm SHA256
+Get-FileHash ".\Isla Setup.exe" -Algorithm SHA256
 ```
 
 También puedes subir el archivo a [VirusTotal](https://www.virustotal.com).
