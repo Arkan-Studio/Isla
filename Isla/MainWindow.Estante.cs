@@ -125,6 +125,7 @@ public partial class MainWindow
                 UpdateLiveIndicators();
                 PulseShelfDrop();
             }
+            GuideDid(GuideStep.Shelf);
         }
         e.Handled = true;
     }

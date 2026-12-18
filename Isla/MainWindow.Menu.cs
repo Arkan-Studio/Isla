@@ -46,6 +46,7 @@ public partial class MainWindow
             return;
         }
         OpenSecondaryPanel();
+        GuideDid(GuideStep.Tools);
     }
 
     private void OutputScroll_MouseWheel(object sender, MouseWheelEventArgs e)

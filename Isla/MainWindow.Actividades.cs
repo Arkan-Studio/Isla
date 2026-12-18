@@ -19,7 +19,7 @@ public partial class MainWindow
 {
     private bool ShouldTuck()
     {
-        if (!_shown || _expanded || _lyricsOpen || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
+        if (!_shown || _expanded || _lyricsOpen || _card != null || _noticeActive || _volumeMiniTimer.IsEnabled) return false;
         if (_tuckedByUser) return true;
         if (_mouseOver || _bubbleMenuOpen) return false;
         if (LyricSideReady && _playing) return false;
@@ -582,40 +582,9 @@ public partial class MainWindow
         }
     }
 
-    private void ShowWelcome()
-    {
-        _fullscreen = false;
-        PlaceWindow();
-        BringIslandToTop();
-        SetTucked(false);
-        _shown = false;
-        UpdateVisibility();
-        SetExpanded(true);
-        ShowNotice("SparkleGeo", -1, false, Blue, Loc.T("Bienvenido a Isla", "Welcome to Isla"), Loc.T("Usa ··· o clic derecho para más", "Use ··· or right-click for more"), 6);
-        _peekTimer.Stop();
-        _peekTimer.Interval = TimeSpan.FromSeconds(7);
-        _peekTimer.Start();
-    }
-
     private void TimerBubble_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
         SetBubbleMenu(!_bubbleMenuOpen);
-    }
-}
-
-public partial class MainWindow
-{
-    private async Task CheckForUpdateAsync()
-    {
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(20));
-            if (!await UpdateCheck.RunIfDueAsync()) return;
-            await Dispatcher.InvokeAsync(() =>
-                ShowNotice("SparkleGeo", -1, false, Blue, Loc.S("N_UpdateTitle"),
-                    string.Format(Loc.S("N_UpdateValue"), S.LatestVersion), 6));
-        }
-        catch (Exception error) { Log.Error("Actualizaciones: aviso", error); }
     }
 }

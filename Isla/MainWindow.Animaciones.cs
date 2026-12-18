@@ -21,7 +21,7 @@ public partial class MainWindow
         _mouseOver = true;
         _collapseTimer.Stop();
         _peekTimer.Stop();
-        if (_shown && _hasMedia && !Idle && S.OpenOnHover) OpenIsland();
+        if (_shown && _hasMedia && !Idle && S.OpenOnHover) { OpenIsland(); GuideDid(GuideStep.Open); }
     }
 
     private void Island_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -30,6 +30,7 @@ public partial class MainWindow
         if (!_shown || _expanded || !(_hasMedia || Idle)) return;
         _peekTimer.Stop();
         OpenIsland();
+        GuideDid(GuideStep.Open);
         e.Handled = true;
     }
 
@@ -70,6 +71,7 @@ public partial class MainWindow
             _lastActivity = Environment.TickCount64;
         }
         UpdateBubble();
+        PlaceCard();
         double h = !expand ? CompactH : _noticeActive ? ExpandedH + NoticeRoom : ExpandedH;
         double w = !expand ? (_noticeActive ? NoticeW : CompactW) : _lyricsOpen ? ExpandedLyricsW : ExpandedW;
         var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = expand ? 0.3 : 0.2 };
@@ -125,7 +127,9 @@ public partial class MainWindow
     private void UpdateVisibility()
     {
         if (_fullscreen && _volumeMiniTimer.IsEnabled) { HideVolumeMini(); return; }
-        bool show = (_hasMedia || S.AlwaysPresent || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen) && !_fullscreen;
+        bool show = (_hasMedia || S.AlwaysPresent || _noticeActive || _volumeMiniTimer.IsEnabled || MenuOpen || _card != null) && !_fullscreen;
+        PlaceCard();
+        if (_hasMedia) GuideDid(GuideStep.Music);
         ApplyIdle();
         UpdateBubble();
         if (show == _shown)

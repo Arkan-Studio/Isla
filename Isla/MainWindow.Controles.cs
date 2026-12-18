@@ -603,6 +603,7 @@ public partial class MainWindow
         SetVolume(_volume + e.Delta / 120.0 * S.WheelStep / 100);
         if (!_expanded) ShowVolumeMini();
         if (atLimit) BumpVolume();
+        GuideDid(GuideStep.Volume);
         e.Handled = true;
     }
 

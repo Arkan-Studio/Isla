@@ -1195,6 +1195,30 @@
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" x:Name="CheckUpdates" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
                             </Grid>
+                            <Border Style="{StaticResource Sep}"/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock x:Name="UpdateSub" Style="{StaticResource RowSub}"/>
+                                </StackPanel>
+                                <Button x:Name="UpdateBtn" Click="Update_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Border Style="{StaticResource Sep}"/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{DynamicResource S_Guide}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{DynamicResource S_GuideSub}" Style="{StaticResource RowSub}"/>
+                                </StackPanel>
+                                <Button Content="{DynamicResource S_GuideBtn}" Click="Guide_Click" Grid.Column="1" Style="{StaticResource PlainButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
@@ -1241,7 +1265,6 @@
                                 <TextBlock Text="{DynamicResource S_AboutSub}" Style="{StaticResource RowSub}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="UpdateBtn" Content="{DynamicResource S_UpdateDownload}" Style="{StaticResource PlainButton}" Margin="0,0,8,0" Visibility="Collapsed" Click="OpenDownload_Click"/>
                                 <Button Content="GitHub" Style="{StaticResource PlainButton}" Click="OpenRepo_Click"/>
                                 <Button Content="{DynamicResource S_Support}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" Click="OpenSupport_Click"/>
                             </StackPanel>

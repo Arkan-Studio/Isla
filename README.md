@@ -75,7 +75,7 @@ Isla está diseñada bajo una regla simple: **tus datos son tuyos**.
 - **0 % telemetría en segundo plano:** no rastreamos sesiones, canciones escuchadas ni archivos del estante.
 - **Letras en caché local:** las letras guardadas se almacenan únicamente en tu equipo y puedes borrarlas cuando quieras desde Ajustes.
 - **Comentarios voluntarios:** si decides enviarnos un reporte o sugerencia desde Ajustes o el desinstalador, se envía solo lo que ves en pantalla (y los datos técnicos únicamente si tú los marcas). Llega a un **canal privado de Discord** de Arkan Studio a través de `https://arkan-web.pages.dev/api/feedback`.
-- **Aviso de nueva versión (opcional):** al iniciar, como máximo una vez al día, Isla consulta la última versión publicada en GitHub (`releases/latest`). No envía datos personales y puedes desactivarlo en **Ajustes**.
+- **Actualizaciones (opcional):** como máximo una vez al día, o cuando pulsas «Buscar ahora», Isla consulta la última versión publicada en GitHub (`releases/latest`). Si decides actualizar, descarga el instalador de esa Release y comprueba su SHA-256 antes de abrirlo. No envía datos personales y puedes desactivar el aviso en **Ajustes → Sistema**.
 
 ---
 

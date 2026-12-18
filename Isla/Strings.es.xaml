@@ -221,10 +221,17 @@
     <sys:String x:Key="S_Discussions">Discussions</sys:String>
     <sys:String x:Key="S_Updates">Avisar de nuevas versiones</sys:String>
     <sys:String x:Key="S_UpdatesSub">Consulta GitHub como máximo una vez al día. No envía datos personales.</sys:String>
-    <sys:String x:Key="S_UpdateAvailable">Hay una nueva versión disponible</sys:String>
-    <sys:String x:Key="S_UpdateDownload">Descargar</sys:String>
-    <sys:String x:Key="N_UpdateTitle">Nueva versión</sys:String>
-    <sys:String x:Key="N_UpdateValue">Isla {0} disponible · Ajustes → Sistema</sys:String>
+    <sys:String x:Key="S_UpdateAvailable">Isla {0} disponible</sys:String>
+    <sys:String x:Key="S_UpdateAvailableSub">Mira las novedades y actualiza sin perder tus ajustes.</sys:String>
+    <sys:String x:Key="S_UpdateCurrentSub">Comprueba si hay una versión más nueva.</sys:String>
+    <sys:String x:Key="S_UpdateOpen">Actualizar</sys:String>
+    <sys:String x:Key="S_UpdateCheckNow">Buscar ahora</sys:String>
+    <sys:String x:Key="S_UpdateChecking">Buscando…</sys:String>
+    <sys:String x:Key="S_UpdateNone">Tienes la versión más reciente.</sys:String>
+    <sys:String x:Key="S_UpdateFailed">No se pudo consultar. Revisa tu conexión e inténtalo de nuevo.</sys:String>
+    <sys:String x:Key="S_Guide">Guía rápida</sys:String>
+    <sys:String x:Key="S_GuideSub">Aprende los gestos de Isla en menos de un minuto.</sys:String>
+    <sys:String x:Key="S_GuideBtn">Ver guía</sys:String>
 
     <!-- Cierre del instalador / desinstalador -->
     <sys:String x:Key="I_SupportLead">Isla es gratuita y de código abierto. Si te resulta útil, </sys:String>

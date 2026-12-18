@@ -47,6 +47,9 @@ public sealed class Settings
     public bool CheckUpdates { get; set; } = true;
     public string LastUpdateCheckUtc { get; set; } = "";
     public string LatestVersion { get; set; } = "";
+    public string LastUpdatePromptUtc { get; set; } = "";
+    public string SkippedVersion { get; set; } = "";
+    public string LastRunVersion { get; set; } = "";
 
     private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
@@ -88,7 +91,13 @@ public sealed class Settings
     {
         bool welcomed = Current.Welcomed;
         string language = Current.Language;
-        Current = new Settings { Welcomed = welcomed, Language = language, LastUpdateCheckUtc = Current.LastUpdateCheckUtc, LatestVersion = Current.LatestVersion };
+        Current = new Settings
+        {
+            Welcomed = welcomed, Language = language,
+            LastUpdateCheckUtc = Current.LastUpdateCheckUtc, LatestVersion = Current.LatestVersion,
+            LastUpdatePromptUtc = Current.LastUpdatePromptUtc, SkippedVersion = Current.SkippedVersion,
+            LastRunVersion = Current.LastRunVersion
+        };
         Save(previewVisual: true);
     }
 }

@@ -34,6 +34,8 @@ internal static class Installer
 
     /// <summary>Argumento del proceso elevado que copia los archivos y registra Isla en Windows.</summary>
     internal const string ElevatedInstallArg = "--install-files";
+    /// <summary>Lo abre Isla al actualizarse: instala sin pasar por la bienvenida ni las opciones.</summary>
+    internal const string UpdateArg = "--update";
     internal const string StagingFileName = "Isla.exe.installing";
 
     /// <summary>Ejecutable instalado (nueva ubicación o la antigua por usuario), o null.</summary>

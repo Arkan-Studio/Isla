@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [Sin publicar]
+
+### Nuevo
+- **Guía rápida:** la primera vez, Isla te da la bienvenida y te ofrece aprender sus gestos en menos de un minuto. Puedes saltarla o repetirla desde Ajustes → Sistema.
+- **Actualizaciones desde Isla:** te avisa cuando hay una versión nueva, muestra las novedades y la instala por ti. Puedes dejarlo para más tarde u omitir esa versión.
+- Botón **Buscar ahora** en Ajustes → Sistema.
+
+### Correcciones
+- El mensaje de bienvenida ya no tapa el contenido de la píldora.
+- Isla busca versiones nuevas aunque lleve días abierta; antes solo lo hacía al iniciarse.
+
 ## [1.1.3] - 2026-12-18
 
 ### Mejoras

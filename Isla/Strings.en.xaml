@@ -221,10 +221,17 @@
     <sys:String x:Key="S_Discussions">Discussions</sys:String>
     <sys:String x:Key="S_Updates">Notify me about new versions</sys:String>
     <sys:String x:Key="S_UpdatesSub">Checks GitHub at most once a day. No personal data is sent.</sys:String>
-    <sys:String x:Key="S_UpdateAvailable">A new version is available</sys:String>
-    <sys:String x:Key="S_UpdateDownload">Download</sys:String>
-    <sys:String x:Key="N_UpdateTitle">New version</sys:String>
-    <sys:String x:Key="N_UpdateValue">Isla {0} available · Settings → System</sys:String>
+    <sys:String x:Key="S_UpdateAvailable">Isla {0} is available</sys:String>
+    <sys:String x:Key="S_UpdateAvailableSub">See what's new and update without losing your settings.</sys:String>
+    <sys:String x:Key="S_UpdateCurrentSub">Check if there's a newer version.</sys:String>
+    <sys:String x:Key="S_UpdateOpen">Update</sys:String>
+    <sys:String x:Key="S_UpdateCheckNow">Check now</sys:String>
+    <sys:String x:Key="S_UpdateChecking">Checking…</sys:String>
+    <sys:String x:Key="S_UpdateNone">You have the latest version.</sys:String>
+    <sys:String x:Key="S_UpdateFailed">Couldn't check. Verify your connection and try again.</sys:String>
+    <sys:String x:Key="S_Guide">Quick tour</sys:String>
+    <sys:String x:Key="S_GuideSub">Learn Isla's gestures in less than a minute.</sys:String>
+    <sys:String x:Key="S_GuideBtn">Start tour</sys:String>
 
     <!-- Installer / uninstaller closing -->
     <sys:String x:Key="I_SupportLead">Isla is free and open source. If you find it useful, </sys:String>

@@ -293,7 +293,7 @@ public partial class SettingsWindow : Window
         LangEs.IsChecked = !Loc.IsEn;
         AutoStart.IsChecked = MainWindow.IsAutoStart();
         CheckUpdates.IsChecked = S.CheckUpdates;
-        UpdateBtn.Visibility = UpdateCheck.UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
+        RefreshUpdateRow();
         _loading = false;
         RefreshLabels();
     }
@@ -345,6 +345,7 @@ public partial class SettingsWindow : Window
         CancelResetConfirm();
         CancelClearLyricsConfirm();
         RefreshLabels();
+        RefreshUpdateRow();
         RefreshHotkeysWarning();
         RefreshFeedbackUi();
         _ = RefreshSavedLyricsInfoAsync();
@@ -519,7 +520,30 @@ public partial class SettingsWindow : Window
     private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.RepoUrl);
     private void OpenIssues_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.IssuesUrl);
     private void OpenDiscussions_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DiscussionsUrl);
-    private void OpenDownload_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DownloadUrl);
+
+    private void RefreshUpdateRow(string? status = null)
+    {
+        bool available = UpdateCheck.UpdateAvailable;
+        UpdateTitle.Text = available ? string.Format(Loc.S("S_UpdateAvailable"), S.LatestVersion) : $"Isla {Installer.Version}";
+        UpdateSub.Text = status ?? Loc.S(available ? "S_UpdateAvailableSub" : "S_UpdateCurrentSub");
+        UpdateBtn.Content = Loc.S(available ? "S_UpdateOpen" : "S_UpdateCheckNow");
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateBtn.IsEnabled = false;
+        RefreshUpdateRow(Loc.S("S_UpdateChecking"));
+        try
+        {
+            bool ok = await UpdateCheck.QueryAsync();
+            bool available = UpdateCheck.UpdateAvailable;
+            RefreshUpdateRow(!ok ? Loc.S("S_UpdateFailed") : available ? null : Loc.S("S_UpdateNone"));
+            if (ok && available && UpdateCheck.Latest is { } release) Island?.OfferUpdate(release);
+        }
+        finally { UpdateBtn.IsEnabled = true; }
+    }
+
+    private void Guide_Click(object sender, RoutedEventArgs e) => Island?.StartGuide(skipIntro: true);
     private void OpenSupport_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.SUPPORT_URL);
 
     // ─── Comentarios / Feedback ───

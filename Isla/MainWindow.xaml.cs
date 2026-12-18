@@ -172,13 +172,13 @@ public partial class MainWindow : Window
             _tick.Start();
             _ = RefreshMicStatusBackgroundAsync();
             await InitMediaAsync();
-            _ = CheckForUpdateAsync();
+            StartUpdateChecks();
             if (!S.Welcomed)
             {
                 S.Welcomed = true;
                 Settings.Write();
                 await Task.Delay(450);
-                ShowWelcome();
+                StartGuide();
             }
             else if (!_playing && S.AlwaysPresent)
             {
@@ -201,6 +201,7 @@ public partial class MainWindow : Window
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             StopAllTimers();
+            _card?.Close();
             CancelLyricsLoad();
             CancelMetadataResolve();
             CleanupMediaSessions();
@@ -227,6 +228,7 @@ public partial class MainWindow : Window
             RenderShelf();
             UpdateModeLooks();
             UpdateVolumeUi();
+            RenderGuide();
             if (_session != null) _ = LoadSourceNameAsync(_session.SourceAppUserModelId);
             _ = RefreshMicStatusBackgroundAsync();
         });
@@ -245,6 +247,7 @@ public partial class MainWindow : Window
         _powerDebounce.Stop();
         _timerTick.Stop();
         _audioRetryTimer.Stop();
+        _updateTimer.Stop();
         _tuckContrastTimer?.Stop();
         _chronoTick?.Stop();
         _pauseSettle?.Stop();
@@ -359,6 +362,7 @@ public partial class MainWindow : Window
             _ => workLeft + (workWidth - Width) / 2,
         };
         Top = workTop + S.TopOffset;
+        PlaceCard();
     }
 
     private void OnTick()

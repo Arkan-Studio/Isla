@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -38,7 +39,7 @@ public partial class App : Application
         if (e.Args.Length > 0 && e.Args[0] == "--preview-installer")
         {
             base.OnStartup(e);
-            var preview = new InstallerWindow(InstallerMode.PreviewInstall);
+            var preview = new InstallerWindow(InstallerMode.PreviewInstall, update: e.Args.Contains(Installer.UpdateArg));
             MainWindow = preview;
             preview.Show();
             _started = true;
@@ -68,7 +69,7 @@ public partial class App : Application
         if (Installer.ShouldRunInstaller(e.Args, Environment.ProcessPath))
         {
             base.OnStartup(e);
-            var setup = new InstallerWindow(InstallerMode.Install);
+            var setup = new InstallerWindow(InstallerMode.Install, update: e.Args.Contains(Installer.UpdateArg));
             MainWindow = setup;
             setup.Show();
             _started = true;
