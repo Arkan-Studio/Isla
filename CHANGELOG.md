@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
-## [Sin publicar]
+## [1.2.0] - 2026-12-18
 
 ### Nuevo
 - **Guía rápida:** la primera vez, Isla te da la bienvenida y te ofrece aprender sus gestos en menos de un minuto. Puedes saltarla o repetirla desde Ajustes → Sistema.
