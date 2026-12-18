@@ -2,15 +2,17 @@
 
 ## Español
 
-El código de Isla se publica bajo **GPLv3** (ver [LICENSE](./LICENSE)). La GPL **no** otorga derechos sobre las marcas ni sobre los recursos gráficos de ARKAN:
+Todo lo que forma parte de la aplicación (la carpeta [`Isla/`](./Isla)) se publica bajo **GPLv3** (ver [LICENSE](./LICENSE)), **incluidos sus iconos** (`Isla/Isla.ico`, `Isla/Isla.png`) y los dibujos de la interfaz. Los componentes de terceros conservan su propia licencia (ver [NOTICE](./NOTICE)).
 
-- Los nombres **"Isla"**, **"ARKAN"** y **"Arkan Studio"**.
-- Los logotipos, el monolito, los wordmarks, avatares, banners e iconos de la carpeta [`Brand/`](./Brand) y los iconos de la aplicación (`Isla/Isla.ico`, `Isla/Isla.png`).
+Queda fuera de la GPL:
+
+- Los derechos de marca sobre los nombres **"Isla"**, **"ARKAN"** y **"Arkan Studio"** y sobre sus logotipos. La licencia de un dibujo no da permiso para usarlo como marca (GPLv3, sección 7.e).
+- Los archivos de la carpeta [`Brand/`](./Brand): logotipos, avatares, banners y manual de marca. No forman parte de la aplicación.
 
 Qué significa en la práctica:
 
-- Puedes usar, estudiar, modificar y redistribuir el **código** conforme a la GPLv3.
-- Si publicas un **fork** o una versión modificada, debes usar **otro nombre** y **otros iconos y recursos gráficos**, y no presentarla como producto oficial de ARKAN ni sugerir respaldo nuestro.
+- Puedes usar, estudiar, modificar y redistribuir el **código y los iconos** de la aplicación conforme a la GPLv3.
+- Si publicas un **fork** o una versión modificada, no puedes usar nuestros nombres y logotipos **como marca**: dale **otro nombre** y una identidad propia, y no la presentes como producto oficial de ARKAN ni sugieras respaldo nuestro.
 - Puedes referirte al proyecto original por su nombre de forma fáctica (por ejemplo, "basado en Isla de Arkan Studio").
 - Los builds oficiales son únicamente los publicados en [Releases](https://github.com/Arkan-Studio/Isla/releases) del repositorio oficial.
 
@@ -18,15 +20,17 @@ Para pedir permiso de uso de la marca: `contacto.arkanstudio@gmail.com`.
 
 ## English
 
-Isla's source code is released under the **GPLv3** (see [LICENSE](./LICENSE)). The GPL does **not** grant rights over ARKAN's trademarks or brand assets:
+Everything that is part of the application (the [`Isla/`](./Isla) folder) is released under the **GPLv3** (see [LICENSE](./LICENSE)), **including its icons** (`Isla/Isla.ico`, `Isla/Isla.png`) and interface artwork. Third-party components keep their own licenses (see [NOTICE](./NOTICE)).
 
-- The names **"Isla"**, **"ARKAN"** and **"Arkan Studio"**.
-- The logos, monolith, wordmarks, avatars, banners and icons in [`Brand/`](./Brand), and the application icons (`Isla/Isla.ico`, `Isla/Isla.png`).
+Not covered by the GPL:
+
+- Trademark rights in the names **"Isla"**, **"ARKAN"** and **"Arkan Studio"** and in their logos. A copyright license for an image is not permission to use it as a trademark (GPLv3, section 7(e)).
+- The files in [`Brand/`](./Brand): logos, avatars, banners and brand guidelines. They are not part of the application.
 
 In practice:
 
-- You may use, study, modify and redistribute the **code** under the GPLv3.
-- If you publish a **fork** or modified version, you must use a **different name** and **different icons and artwork**, and must not present it as an official ARKAN product or imply our endorsement.
+- You may use, study, modify and redistribute the application's **code and icons** under the GPLv3.
+- If you publish a **fork** or modified version, you may not use our names and logos **as trademarks**: give it a **different name** and its own identity, and do not present it as an official ARKAN product or imply our endorsement.
 - You may refer to the original project by name factually (e.g. "based on Isla by Arkan Studio").
 - Official builds are only those published in [Releases](https://github.com/Arkan-Studio/Isla/releases) of the official repository.
 
