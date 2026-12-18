@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -600,5 +601,21 @@ public partial class MainWindow
     {
         e.Handled = true;
         SetBubbleMenu(!_bubbleMenuOpen);
+    }
+}
+
+public partial class MainWindow
+{
+    private async Task CheckForUpdateAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20));
+            if (!await UpdateCheck.RunIfDueAsync()) return;
+            await Dispatcher.InvokeAsync(() =>
+                ShowNotice("SparkleGeo", -1, false, Blue, Loc.S("N_UpdateTitle"),
+                    string.Format(Loc.S("N_UpdateValue"), S.LatestVersion), 6));
+        }
+        catch (Exception error) { Log.Error("Actualizaciones: aviso", error); }
     }
 }

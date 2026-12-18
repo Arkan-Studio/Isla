@@ -1183,6 +1183,18 @@
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" x:Name="AutoStart" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
                             </Grid>
+                            <Border Style="{StaticResource Sep}"/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{DynamicResource S_Updates}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{DynamicResource S_UpdatesSub}" Style="{StaticResource RowSub}"/>
+                                </StackPanel>
+                                <CheckBox Grid.Column="1" x:Name="CheckUpdates" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
@@ -1229,6 +1241,7 @@
                                 <TextBlock Text="{DynamicResource S_AboutSub}" Style="{StaticResource RowSub}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="UpdateBtn" Content="{DynamicResource S_UpdateDownload}" Style="{StaticResource PlainButton}" Margin="0,0,8,0" Visibility="Collapsed" Click="OpenDownload_Click"/>
                                 <Button Content="GitHub" Style="{StaticResource PlainButton}" Click="OpenRepo_Click"/>
                                 <Button Content="{DynamicResource S_Support}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" Click="OpenSupport_Click"/>
                             </StackPanel>
@@ -1240,6 +1253,11 @@
                 <StackPanel x:Name="PageFeedback" Visibility="Collapsed">
                     <TextBlock Text="{DynamicResource S_NavFeedback}" Style="{StaticResource PageHeader}"/>
                     <TextBlock Text="{DynamicResource S_FeedbackIntro}" Style="{StaticResource PageIntro}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <TextBlock Text="{DynamicResource S_FbLinksText}" Style="{StaticResource RowSub}" VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" MaxWidth="360"/>
+                        <Button Content="{DynamicResource S_Issues}" Style="{StaticResource PlainButton}" Padding="10,4" Click="OpenIssues_Click"/>
+                        <Button Content="{DynamicResource S_Discussions}" Style="{StaticResource PlainButton}" Padding="10,4" Margin="6,0,0,0" Click="OpenDiscussions_Click"/>
+                    </StackPanel>
 
                     <!-- Formulario compacto (visible completo sin scroll) -->
                     <StackPanel x:Name="FbFormPanel" Margin="0,12,0,0">
@@ -1354,7 +1372,7 @@
                                         <TextBlock Text="{DynamicResource S_FbTechInfo}" Style="{StaticResource RowTitle}"/>
                                         <TextBlock x:Name="FbTechSummaryText" Text="—" Style="{StaticResource RowSub}"/>
                                     </StackPanel>
-                                    <CheckBox Grid.Column="1" x:Name="FbIncludeTech" Style="{StaticResource Switch}" IsChecked="True" HorizontalAlignment="Right"/>
+                                    <CheckBox Grid.Column="1" x:Name="FbIncludeTech" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <!-- Fila contextual: aparece solo cuando el usuario reporta un Error -->
                                 <Border x:Name="FbLogSep" Style="{StaticResource Sep}" Visibility="Collapsed"/>
@@ -1373,6 +1391,16 @@
                         </Border>
 
                         <!-- Barra de envío siempre visible -->
+                        <Border x:Name="FbErrorCard" Style="{StaticResource CardBox}" Padding="14,12" Margin="0,12,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource S_FbErrorTitle}" FontSize="13" FontFamily="{StaticResource SFBold}" FontWeight="Bold" Foreground="#FF6961"/>
+                                <TextBlock Text="{DynamicResource S_FbErrorSub}" Style="{StaticResource RowSub}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{DynamicResource S_FbRetry}" Style="{StaticResource AccentButton}" Padding="14,6" Click="FbSend_Click"/>
+                                    <Button Content="{DynamicResource S_FbOpenIssue}" Style="{StaticResource PlainButton}" Padding="14,6" Margin="8,0,0,0" Click="FbOpenIssue_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                         <Grid Margin="4,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>

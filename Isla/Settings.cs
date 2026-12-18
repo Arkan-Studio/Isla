@@ -44,6 +44,10 @@ public sealed class Settings
     public bool Welcomed { get; set; }
     public string Language { get; set; } = "es";
 
+    public bool CheckUpdates { get; set; } = true;
+    public string LastUpdateCheckUtc { get; set; } = "";
+    public string LatestVersion { get; set; } = "";
+
     private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
     public static Settings Current { get; private set; } = Load();
@@ -84,7 +88,7 @@ public sealed class Settings
     {
         bool welcomed = Current.Welcomed;
         string language = Current.Language;
-        Current = new Settings { Welcomed = welcomed, Language = language };
+        Current = new Settings { Welcomed = welcomed, Language = language, LastUpdateCheckUtc = Current.LastUpdateCheckUtc, LatestVersion = Current.LatestVersion };
         Save(previewVisual: true);
     }
 }

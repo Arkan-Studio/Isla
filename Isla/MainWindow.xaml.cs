@@ -172,6 +172,7 @@ public partial class MainWindow : Window
             _tick.Start();
             _ = RefreshMicStatusBackgroundAsync();
             await InitMediaAsync();
+            _ = CheckForUpdateAsync();
             if (!S.Welcomed)
             {
                 S.Welcomed = true;

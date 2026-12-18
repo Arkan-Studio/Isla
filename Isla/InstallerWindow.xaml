@@ -1970,6 +1970,8 @@
                                                HorizontalAlignment="Center"/>
                                     <TextBlock x:Name="DoneSubText" Text="Siempre lista en el borde superior de tu pantalla." FontSize="13"
                                                Foreground="#8E8E96" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="DoneSupportText" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Center"
+                                               TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" Margin="0,10,0,0"><Run x:Name="DoneSupportLead"/><Hyperlink x:Name="DoneSupportLink" Foreground="#54A8FF" TextDecorations="None" Click="Support_Click"><Run x:Name="DoneSupportLinkText"/></Hyperlink></TextBlock>
                                 </StackPanel>
 
                                 <!-- Opciones post-instalación -->
@@ -2486,6 +2488,8 @@
                                                Foreground="#FAFAFC" HorizontalAlignment="Center"/>
                                     <TextBlock x:Name="UninstallDoneSub" Text="Esperamos verte pronto de vuelta. Guardamos tus ajustes y letras para que retomar Isla te tome un segundo."
                                                Foreground="#8E8E96" FontSize="13" TextAlignment="Center" MaxWidth="480" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="20"/>
+                                    <TextBlock x:Name="UDoneSupportText" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Center"
+                                               TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" Margin="0,10,0,0"><Run x:Name="UDoneSupportLead"/><Hyperlink x:Name="UDoneSupportLink" Foreground="#54A8FF" TextDecorations="None" Click="Support_Click"><Run x:Name="UDoneSupportLinkText"/></Hyperlink></TextBlock>
                                 </StackPanel>
 
                                 <!-- Tarjetas de cierre cálido y puerta abierta -->

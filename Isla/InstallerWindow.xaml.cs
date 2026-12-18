@@ -1303,6 +1303,7 @@ public partial class InstallerWindow : Window
             DoneBadgeVer.Text = $"Isla v{ver} · Ready";
             DoneTitleText.Text = update ? $"Isla updated to v{ver}" : "Isla is live on your PC";
             DoneSubText.Text = "Always ready at the top edge of your screen.";
+            ApplyDoneTexts();
             LaunchAfterTitle.Text = "Launch when done";
             LaunchAfterSub.Text = "Opens Isla as soon as you finish";
             AutoStartTitle.Text = "Start with Windows";
@@ -1349,6 +1350,7 @@ public partial class InstallerWindow : Window
             UninstallDoneTitle.Text = "Thanks for your feedback";
             UReceipt1Title.Text = "Feedback received";
             UReceipt1Sub.Text = "It will help shape upcoming versions";
+            ApplyDoneTexts();
             if (_uninstall && _uninstallDone)
                 FooterHintText.Text = "·  We hope to see you back soon";
         }
@@ -1404,6 +1406,7 @@ public partial class InstallerWindow : Window
             DoneBadgeVer.Text = $"Isla v{ver} · Listo";
             DoneTitleText.Text = update ? $"Isla actualizada a v{ver}" : "Isla vive en tu escritorio";
             DoneSubText.Text = "Siempre lista en el borde superior de tu pantalla.";
+            ApplyDoneTexts();
             LaunchAfterTitle.Text = "Abrir al finalizar";
             LaunchAfterSub.Text = "Lanza Isla al cerrar el instalador";
             AutoStartTitle.Text = "Iniciar con Windows";
@@ -1450,6 +1453,7 @@ public partial class InstallerWindow : Window
             UninstallDoneTitle.Text = "Gracias por tus comentarios";
             UReceipt1Title.Text = "Opinión registrada";
             UReceipt1Sub.Text = "Nos ayudará en próximas versiones";
+            ApplyDoneTexts();
             if (_uninstall && _uninstallDone)
                 FooterHintText.Text = "·  Esperamos verte pronto de vuelta";
         }
@@ -1711,6 +1715,31 @@ public partial class InstallerWindow : Window
         else
         {
             FooterValidationText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private bool _uninstallFeedbackSent;
+
+    private void Support_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.SUPPORT_URL);
+
+    /// <summary>Textos de cierre que dependen del idioma y de si el feedback llegó de verdad.</summary>
+    private void ApplyDoneTexts()
+    {
+        DoneSupportLead.Text = Loc.S("I_SupportLead", _english);
+        DoneSupportLinkText.Text = Loc.S("I_SupportLink", _english);
+        UDoneSupportLead.Text = Loc.S("U_SupportLead", _english);
+        UDoneSupportLinkText.Text = Loc.S("U_SupportLink", _english);
+        if (_uninstallFeedbackSent)
+        {
+            UninstallDoneTitle.Text = Loc.S("U_ThanksFeedback", _english);
+            UReceipt1Title.Text = Loc.S("U_ReceiptSentTitle", _english);
+            UReceipt1Sub.Text = Loc.S("U_ReceiptSentSub", _english);
+        }
+        else
+        {
+            UninstallDoneTitle.Text = Loc.S("U_ThanksTrying", _english);
+            UReceipt1Title.Text = Loc.S("U_ReceiptNoneTitle", _english);
+            UReceipt1Sub.Text = Loc.S("U_ReceiptNoneSub", _english);
         }
     }
 
@@ -2046,7 +2075,22 @@ public partial class InstallerWindow : Window
         ResetUninstallMilestones();
 
         bool keepData = KeepDataRadio.IsChecked == true;
-        _ = CollectUninstallFeedback(); // Listo para conectar al backend de feedback elegido
+        var feedback = CollectUninstallFeedback();
+        Task<bool>? feedbackTask = null;
+        if (!_preview && (feedback.Reasons.Count > 0 || feedback.Comment.Length >= 3))
+        {
+            // Se envía en paralelo a la desinstalación, con un tope corto (≤ 5 s) para no trabarla.
+            feedbackTask = FeedbackClient.SendAsync(new Dictionary<string, object?>
+            {
+                ["source"] = "uninstall",
+                ["app"] = "Isla",
+                ["appVersion"] = Installer.Version,
+                ["lang"] = _english ? "en" : "es",
+                ["keepData"] = keepData,
+                ["reasons"] = feedback.Reasons,
+                ["comment"] = feedback.Comment,
+            }, TimeSpan.FromSeconds(5));
+        }
         UpdateUninstallDataUi();
         UpdateUninstallChromeForStep(3, animate: true);
         SlideTransition(UninstallFeedbackView, UninstallFeedbackX, UninstallProgressView, UninstallProgressX, forward: true);
@@ -2066,6 +2110,8 @@ public partial class InstallerWindow : Window
             else
                 await Task.Run(() => Installer.PerformUninstall(keepData));
             SetUninstallMilestoneState(2, 2);
+            _uninstallFeedbackSent = feedbackTask != null && await feedbackTask;
+            ApplyDoneTexts();
 
             SetUninstallMilestoneState(3, 1);
             UpdateUninstallProgressBar(keepData ? @"C:\Program Files\Isla" : @"C:\Program Files\Isla · %AppData%\Isla", 0.86);

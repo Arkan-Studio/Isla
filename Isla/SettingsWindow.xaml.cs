@@ -18,9 +18,6 @@ namespace Isla;
 
 public partial class SettingsWindow : Window
 {
-    private const string RepoUrl = "https://github.com/Arkan-Studio/Isla";
-    private const string SupportUrl = "https://ko-fi.com";
-
     private sealed record ComboOption(string Key, string Label)
     {
         public override string ToString() => Label;
@@ -295,6 +292,8 @@ public partial class SettingsWindow : Window
         LangEn.IsChecked = Loc.IsEn;
         LangEs.IsChecked = !Loc.IsEn;
         AutoStart.IsChecked = MainWindow.IsAutoStart();
+        CheckUpdates.IsChecked = S.CheckUpdates;
+        UpdateBtn.Visibility = UpdateCheck.UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
         RefreshLabels();
     }
@@ -319,7 +318,7 @@ public partial class SettingsWindow : Window
         {
             PeekOnTrackChange, HideInFullscreen, VolumeNotice, HideWindowsVolume,
             WheelVolume, ShelfDragOpen, LyricsSide, BatteryNotices, AudioDeviceNotices,
-            TimerSound, AlwaysPresent, GlobalHotkeys, IgnoreVideoPlatforms
+            TimerSound, AlwaysPresent, GlobalHotkeys, IgnoreVideoPlatforms, CheckUpdates
         })
         {
             cb.Checked += (_, _) => Commit(immediateWrite: true, previewVisual: false);
@@ -384,6 +383,7 @@ public partial class SettingsWindow : Window
         S.TimerSound = TimerSound.IsChecked == true;
         S.AlwaysPresent = AlwaysPresent.IsChecked == true;
         S.GlobalHotkeys = GlobalHotkeys.IsChecked == true;
+        S.CheckUpdates = CheckUpdates.IsChecked == true;
 
         RefreshLabels();
         Settings.NotifyChanged(previewVisual);
@@ -517,8 +517,11 @@ public partial class SettingsWindow : Window
         catch (Exception error) { Log.Error("Ajustes: abrir enlace", error); }
     }
 
-    private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(RepoUrl);
-    private void OpenSupport_Click(object sender, RoutedEventArgs e) => OpenUrl(SupportUrl);
+    private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.RepoUrl);
+    private void OpenIssues_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.IssuesUrl);
+    private void OpenDiscussions_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DiscussionsUrl);
+    private void OpenDownload_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.DownloadUrl);
+    private void OpenSupport_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.SUPPORT_URL);
 
     // ─── Comentarios / Feedback ───
 
@@ -595,13 +598,15 @@ public partial class SettingsWindow : Window
         UpdateFeedbackValidation();
     }
 
-    private void FbSend_Click(object sender, RoutedEventArgs e)
+    private bool _fbSending;
+
+    private async void FbSend_Click(object sender, RoutedEventArgs e)
     {
+        if (_fbSending) return;
         string message = FbMessageBox.Text.Trim();
         if (message.Length < 5) return;
 
         bool isBug = FbCatBug.IsChecked == true;
-        // Payload listo para conectar al canal de recepción (webhook, Formspree, API o GitHub Issues)
         string category = isBug ? "bug"
             : FbCatDesign.IsChecked == true ? "design"
             : FbCatOther.IsChecked == true ? "other"
@@ -613,7 +618,46 @@ public partial class SettingsWindow : Window
             : null;
         bool includeTech = FbIncludeTech.IsChecked == true;
         bool includeLog = isBug && FbIncludeLog.IsChecked == true;
-        _ = (category, mood, FbSubjectBox.Text.Trim(), message, FbContactBox.Text.Trim(), includeTech, includeLog);
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["source"] = "app",
+            ["app"] = "Isla",
+            ["category"] = category,
+            ["mood"] = mood,
+            ["subject"] = FbSubjectBox.Text.Trim(),
+            ["message"] = message,
+            ["contact"] = FbContactBox.Text.Trim(),
+        };
+        if (includeTech)
+        {
+            payload["appVersion"] = Installer.Version;
+            payload["os"] = FeedbackClient.OsLabel;
+            payload["lang"] = Loc.IsEn ? "en" : "es";
+        }
+        if (includeLog)
+        {
+            string excerpt = FeedbackClient.ReadLogExcerpt();
+            if (excerpt.Length > 0) payload["logExcerpt"] = excerpt;
+        }
+
+        _fbSending = true;
+        object? prevContent = FbSendBtn.Content;
+        FbSendBtn.IsEnabled = false;
+        FbSendBtn.Content = Loc.S("S_FbSending");
+        FbErrorCard.Visibility = Visibility.Collapsed;
+
+        bool ok = await FeedbackClient.SendAsync(payload, TimeSpan.FromSeconds(15));
+
+        _fbSending = false;
+        FbSendBtn.Content = prevContent;
+        UpdateFeedbackValidation();
+
+        if (!ok)
+        {
+            FbErrorCard.Visibility = Visibility.Visible;
+            return;
+        }
 
         string catLabel = isBug ? Loc.T("Error", "Bug")
             : FbCatDesign.IsChecked == true ? Loc.T("Diseño", "Design")
@@ -634,6 +678,8 @@ public partial class SettingsWindow : Window
         });
     }
 
+    private void FbOpenIssue_Click(object sender, RoutedEventArgs e) => OpenUrl(AppLinks.NewBugUrl);
+
     private void FbReset_Click(object sender, RoutedEventArgs e)
     {
         FbSubjectBox.Clear();
@@ -646,6 +692,7 @@ public partial class SettingsWindow : Window
         FbIncludeLog.IsChecked = false;
         FbCatIdea.IsChecked = true;
         FbSuccessCard.Visibility = Visibility.Collapsed;
+        FbErrorCard.Visibility = Visibility.Collapsed;
         FbFormPanel.Visibility = Visibility.Visible;
         FbFormPanel.Opacity = 0;
         FbFormPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))

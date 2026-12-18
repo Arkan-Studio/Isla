@@ -203,10 +203,38 @@
     <sys:String x:Key="S_FbTechInfo">Incluir datos técnicos</sys:String>
     <sys:String x:Key="S_FbIncludeLog">Adjuntar registro de errores</sys:String>
     <sys:String x:Key="S_FbIncludeLogSub">Opcional · Últimas 40 líneas de isla.log</sys:String>
-    <sys:String x:Key="S_FbPrivacyNote">Sin datos ocultos · Solo se envía lo que ves aquí.</sys:String>
+    <sys:String x:Key="S_FbPrivacyNote">Sin datos ocultos · Solo se envía lo que ves aquí, a un canal privado de Discord de Arkan Studio.</sys:String>
     <sys:String x:Key="S_FbSendBtn">Enviar comentario</sys:String>
     <sys:String x:Key="S_FbSentTitle">¡Gracias por tu comentario!</sys:String>
-    <sys:String x:Key="S_FbSentSub">Hemos recibido tu mensaje correctamente. Lo revisaremos para futuras versiones de Isla.</sys:String>
+    <sys:String x:Key="S_FbSentSub">Tu mensaje llegó a nuestro canal privado. Lo revisaremos para futuras versiones de Isla.</sys:String>
     <sys:String x:Key="S_FbSendAnother">Enviar otro</sys:String>
 
+
+    <!-- Feedback real, actualizaciones y enlaces -->
+    <sys:String x:Key="S_FbSending">Enviando…</sys:String>
+    <sys:String x:Key="S_FbErrorTitle">No pudimos enviar tu comentario</sys:String>
+    <sys:String x:Key="S_FbErrorSub">Revisa tu conexión e inténtalo de nuevo. Tu mensaje sigue aquí; si prefieres, ábrelo como issue en GitHub.</sys:String>
+    <sys:String x:Key="S_FbRetry">Reintentar</sys:String>
+    <sys:String x:Key="S_FbOpenIssue">Abrir issue en GitHub</sys:String>
+    <sys:String x:Key="S_FbLinksText">¿Un error reproducible? Abre un issue. ¿Una idea o pregunta? Compártela en Discussions.</sys:String>
+    <sys:String x:Key="S_Issues">Issues</sys:String>
+    <sys:String x:Key="S_Discussions">Discussions</sys:String>
+    <sys:String x:Key="S_Updates">Avisar de nuevas versiones</sys:String>
+    <sys:String x:Key="S_UpdatesSub">Consulta GitHub como máximo una vez al día. No envía datos personales.</sys:String>
+    <sys:String x:Key="S_UpdateAvailable">Hay una nueva versión disponible</sys:String>
+    <sys:String x:Key="S_UpdateDownload">Descargar</sys:String>
+    <sys:String x:Key="N_UpdateTitle">Nueva versión</sys:String>
+    <sys:String x:Key="N_UpdateValue">Isla {0} disponible · Ajustes → Sistema</sys:String>
+
+    <!-- Cierre del instalador / desinstalador -->
+    <sys:String x:Key="I_SupportLead">Isla es gratuita y de código abierto. Si te resulta útil, </sys:String>
+    <sys:String x:Key="I_SupportLink">puedes apoyar su desarrollo</sys:String>
+    <sys:String x:Key="U_SupportLead">Gracias por haber probado Isla. Si quieres apoyar el proyecto, </sys:String>
+    <sys:String x:Key="U_SupportLink">puedes hacerlo aquí</sys:String>
+    <sys:String x:Key="U_ThanksFeedback">Gracias por tus comentarios</sys:String>
+    <sys:String x:Key="U_ThanksTrying">Gracias por probar Isla</sys:String>
+    <sys:String x:Key="U_ReceiptSentTitle">Opinión recibida</sys:String>
+    <sys:String x:Key="U_ReceiptSentSub">Nos ayudará en próximas versiones</sys:String>
+    <sys:String x:Key="U_ReceiptNoneTitle">Siempre puedes escribirnos</sys:String>
+    <sys:String x:Key="U_ReceiptNoneSub">Issues y Discussions en GitHub</sys:String>
 </ResourceDictionary>

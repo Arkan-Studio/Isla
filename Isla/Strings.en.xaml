@@ -203,10 +203,38 @@
     <sys:String x:Key="S_FbTechInfo">Include technical info</sys:String>
     <sys:String x:Key="S_FbIncludeLog">Attach error log</sys:String>
     <sys:String x:Key="S_FbIncludeLogSub">Optional · Last 40 lines of isla.log</sys:String>
-    <sys:String x:Key="S_FbPrivacyNote">No hidden telemetry · Only what you see here is sent.</sys:String>
+    <sys:String x:Key="S_FbPrivacyNote">No hidden telemetry · Only what you see here is sent, to a private Arkan Studio Discord channel.</sys:String>
     <sys:String x:Key="S_FbSendBtn">Send feedback</sys:String>
     <sys:String x:Key="S_FbSentTitle">Thanks for your feedback!</sys:String>
-    <sys:String x:Key="S_FbSentSub">Your message has been recorded. We'll review it for upcoming versions of Isla.</sys:String>
+    <sys:String x:Key="S_FbSentSub">Your message reached our private channel. We'll review it for upcoming versions of Isla.</sys:String>
     <sys:String x:Key="S_FbSendAnother">Send another</sys:String>
 
+
+    <!-- Real feedback, updates and links -->
+    <sys:String x:Key="S_FbSending">Sending…</sys:String>
+    <sys:String x:Key="S_FbErrorTitle">We couldn't send your feedback</sys:String>
+    <sys:String x:Key="S_FbErrorSub">Check your connection and try again. Your message is still here; or open it as a GitHub issue instead.</sys:String>
+    <sys:String x:Key="S_FbRetry">Retry</sys:String>
+    <sys:String x:Key="S_FbOpenIssue">Open GitHub issue</sys:String>
+    <sys:String x:Key="S_FbLinksText">Reproducible bug? Open an issue. Idea or question? Share it in Discussions.</sys:String>
+    <sys:String x:Key="S_Issues">Issues</sys:String>
+    <sys:String x:Key="S_Discussions">Discussions</sys:String>
+    <sys:String x:Key="S_Updates">Notify me about new versions</sys:String>
+    <sys:String x:Key="S_UpdatesSub">Checks GitHub at most once a day. No personal data is sent.</sys:String>
+    <sys:String x:Key="S_UpdateAvailable">A new version is available</sys:String>
+    <sys:String x:Key="S_UpdateDownload">Download</sys:String>
+    <sys:String x:Key="N_UpdateTitle">New version</sys:String>
+    <sys:String x:Key="N_UpdateValue">Isla {0} available · Settings → System</sys:String>
+
+    <!-- Installer / uninstaller closing -->
+    <sys:String x:Key="I_SupportLead">Isla is free and open source. If you find it useful, </sys:String>
+    <sys:String x:Key="I_SupportLink">you can support its development</sys:String>
+    <sys:String x:Key="U_SupportLead">Thanks for trying Isla. If you'd like to support the project, </sys:String>
+    <sys:String x:Key="U_SupportLink">you can do so here</sys:String>
+    <sys:String x:Key="U_ThanksFeedback">Thanks for your feedback</sys:String>
+    <sys:String x:Key="U_ThanksTrying">Thanks for trying Isla</sys:String>
+    <sys:String x:Key="U_ReceiptSentTitle">Feedback received</sys:String>
+    <sys:String x:Key="U_ReceiptSentSub">It will help shape upcoming versions</sys:String>
+    <sys:String x:Key="U_ReceiptNoneTitle">You can always reach us</sys:String>
+    <sys:String x:Key="U_ReceiptNoneSub">Issues and Discussions on GitHub</sys:String>
 </ResourceDictionary>

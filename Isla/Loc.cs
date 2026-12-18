@@ -17,6 +17,22 @@ internal static class Loc
 
     public static string T(string es, string en) => IsEn ? en : es;
 
+    /// <summary>Cadena de Strings.es/en.xaml por clave (devuelve la clave si no existe).</summary>
+    public static string S(string key) => Application.Current?.TryFindResource(key) as string ?? key;
+
+    private static readonly System.Collections.Generic.Dictionary<bool, ResourceDictionary> Cache = new();
+
+    /// <summary>Cadena en un idioma concreto, sin depender del idioma activo de la app (instalador).</summary>
+    public static string S(string key, bool english)
+    {
+        if (!Cache.TryGetValue(english, out var dict))
+        {
+            dict = new ResourceDictionary { Source = new Uri(english ? "Strings.en.xaml" : "Strings.es.xaml", UriKind.Relative) };
+            Cache[english] = dict;
+        }
+        return dict[key] as string ?? key;
+    }
+
     public static void Apply(string? language)
     {
         bool en = string.Equals(language, "en", StringComparison.OrdinalIgnoreCase);
