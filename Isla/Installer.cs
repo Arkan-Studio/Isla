@@ -184,7 +184,10 @@ internal static class Installer
         {
             try
             {
-                var psi = new ProcessStartInfo("cmd.exe", $"/c timeout /t 2 /nobreak >nul & rmdir /s /q \"{dir}\"")
+                string command = $"/c timeout /t 2 /nobreak >nul & rmdir /s /q \"{dir}\"";
+                // La caché de extracción está en uso por este mismo proceso: se borra después, junto con la carpeta.
+                if (BundleExtractRoot() is { } extractRoot) command += $" & rmdir /s /q \"{extractRoot}\"";
+                var psi = new ProcessStartInfo("cmd.exe", command)
                 {
                     UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Hidden,
@@ -199,6 +202,43 @@ internal static class Installer
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Carpeta donde .NET extrae el ejecutable autoextraíble (%TEMP%\.net\Isla), o null si Isla
+    /// no se está ejecutando desde esa caché (compilación normal o ruta de extracción personalizada).
+    /// </summary>
+    private static string? BundleExtractRoot()
+    {
+        try
+        {
+            var current = new DirectoryInfo(Path.GetFullPath(AppContext.BaseDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            var root = current.Parent;
+            if (root?.Parent is null) return null;
+            if (!root.Name.Equals("Isla", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!root.Parent.Name.Equals(".net", StringComparison.OrdinalIgnoreCase)) return null;
+            return root.FullName;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Borra las extracciones de versiones anteriores y conserva solo la que está en uso.</summary>
+    internal static void CleanStaleBundleExtractions()
+    {
+        string? root = BundleExtractRoot();
+        if (root is null) return;
+        string current = Path.GetFullPath(AppContext.BaseDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        try
+        {
+            foreach (string dir in Directory.GetDirectories(root))
+            {
+                if (string.Equals(Path.GetFullPath(dir), current, StringComparison.OrdinalIgnoreCase)) continue;
+                TryDeleteDir(dir);
+            }
+        }
+        catch (Exception error) { Log.Error("Limpiar extracciones antiguas", error); }
     }
 
     private static void TryDelete(string f) { try { if (File.Exists(f)) File.Delete(f); } catch { } }

@@ -87,6 +87,7 @@ public partial class App : Application
 
         base.OnStartup(e);
         Installer.RegisterIfInstalled();
+        _ = Task.Run(Installer.CleanStaleBundleExtractions);
         var w = new MainWindow();
         MainWindow = w;
         w.Show();

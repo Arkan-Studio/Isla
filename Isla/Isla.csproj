@@ -15,8 +15,21 @@
     <Company>Arkan Studio</Company>
     <Authors>Arkan Studio</Authors>
     <Description>Isla by ARKAN</Description>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <ApplicationIcon>Isla.ico</ApplicationIcon>
+    <!-- Solo los idiomas que usa Isla: evita empaquetar recursos de .NET en otros idiomas. -->
+    <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!--
+    Publicación en un solo archivo (Isla-Setup.exe): comprimido para que la descarga pese poco
+    y autoextraíble a disco (%TEMP%\.net\Isla\<id>) la primera vez que se abre. Así la RAM no
+    crece por descomprimir en memoria en cada arranque. Installer.cs limpia esa caché.
+  -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <DebugType>none</DebugType>
   </PropertyGroup>
 
   <ItemGroup>

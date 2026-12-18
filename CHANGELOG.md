@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.1.1] - 2026-12-18
+
+### Mejoras
+- **Descarga mucho más liviana:** `Isla-Setup.exe` pasa de ~200 MB a ~77 MB. El ejecutable va comprimido y se descomprime una sola vez a disco la primera vez que se abre, así que el consumo de RAM no aumenta.
+- Isla elimina sola los archivos temporales de versiones anteriores, y el desinstalador también borra esa caché.
+- Solo se incluyen los idiomas que usa Isla (español e inglés).
+
 ## [1.1.0] - 2026
 
 ### Nuevo
