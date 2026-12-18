@@ -21,10 +21,16 @@ public sealed class LyricText : FrameworkElement
     private readonly LyricLine? _line;
     private readonly List<(int Start, int Length)> _ranges = new();
     private readonly List<Rect> _wordRects = new();
-    private readonly List<RectangleGeometry?> _wordClips = new();
-    private readonly List<RectangleGeometry?> _wordLiftClips = new();
+    private readonly Dictionary<int, Geometry> _wordShapes = new();
     private TimeSpan? _sung;
     private double _fill;
+    private ulong _wordStates;
+
+    // La palabra que se canta va en su propia capa: así cada cuadro repinta solo esa palabra.
+    private readonly DrawingVisual _activeLayer = new();
+
+    protected override int VisualChildrenCount => 1;
+    protected override Visual GetVisualChild(int index) => _activeLayer;
 
     private Color _cachedColor;
     private SolidColorBrush _colorBrush = Brushes.White;
@@ -81,6 +87,7 @@ public sealed class LyricText : FrameworkElement
         _size = size;
         Color = color;
         _target = color;
+        AddVisualChild(_activeLayer);
     }
 
     private Color _target;
@@ -97,9 +104,14 @@ public sealed class LyricText : FrameworkElement
         if (_line == null) return;
         double fill = FillAt(position);
         if (_sung != null && Math.Abs(fill - _fill) < 0.004) return;
+        bool wasSung = _sung != null;
         _sung = position;
         _fill = fill;
-        InvalidateVisual();
+        ulong states = StatesAt(position);
+        bool sameWords = wasSung && _line.Words != null && states == _wordStates;
+        _wordStates = states;
+        if (sameWords) DrawActiveLayer();
+        else InvalidateVisual();
     }
 
     public void StopSinging(Color dim, TimeSpan duration)
@@ -113,6 +125,18 @@ public sealed class LyricText : FrameworkElement
 
     private static double Part(TimeSpan pos, TimeSpan from, TimeSpan to) =>
         to <= from ? (pos >= from ? 1 : 0) : Math.Clamp((pos - from) / (to - from), 0, 1);
+
+    private ulong StatesAt(TimeSpan pos)
+    {
+        ulong states = 1;
+        if (_line?.Words is { } words)
+            foreach (var w in words)
+            {
+                double p = Part(pos, w.Start, w.End);
+                states = states * 3 + (p <= 0 ? 0ul : p >= 1 ? 1ul : 2ul);
+            }
+        return states;
+    }
 
     private double FillAt(TimeSpan pos) => _line!.Words is { } words
         ? words.Sum(w => Part(pos, w.Start, w.End))
@@ -137,27 +161,11 @@ public sealed class LyricText : FrameworkElement
         _geometry = ft.BuildGeometry(new Point(0, 0));
         _geometry.Freeze();
         _wordRects.Clear();
-        _wordClips.Clear();
-        _wordLiftClips.Clear();
+        _wordShapes.Clear();
         foreach (var (start, length) in _ranges)
         {
             var r = length > 0 && ft.BuildHighlightGeometry(new Point(0, 0), start, length) is { } g ? g.Bounds : Rect.Empty;
             _wordRects.Add(r);
-            if (r.IsEmpty)
-            {
-                _wordClips.Add(null);
-                _wordLiftClips.Add(null);
-            }
-            else
-            {
-                var clip = new RectangleGeometry(r);
-                clip.Freeze();
-                _wordClips.Add(clip);
-
-                var liftClip = new RectangleGeometry(new Rect(r.X, r.Y - 3, r.Width, r.Height + 6));
-                liftClip.Freeze();
-                _wordLiftClips.Add(liftClip);
-            }
         }
         _textSize = new Size(Math.Min(ft.WidthIncludingTrailingWhitespace, double.IsInfinity(maxWidth) ? double.MaxValue : maxWidth), ft.Height);
         _builtWidth = maxWidth;
@@ -178,6 +186,23 @@ public sealed class LyricText : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         if (_geometry == null) return;
+        DrawStill(dc);
+        DrawActiveLayer();
+    }
+
+    private void DrawActiveLayer()
+    {
+        using var dc = _activeLayer.RenderOpen();
+        if (_geometry == null || _sung is not { } pos || _line?.Words is not { } words) return;
+        for (int i = 0; i < words.Count && i < _wordRects.Count; i++)
+        {
+            double p = Part(pos, words[i].Start, words[i].End);
+            if (p > 0 && p < 1 && !_wordRects[i].IsEmpty) DrawActiveWord(dc, WordShape(i), _wordRects[i], p, Lift, _colorBrush);
+        }
+    }
+
+    private void DrawStill(DrawingContext dc)
+    {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         var c = Color;
         if (c != _cachedColor)
@@ -193,47 +218,99 @@ public sealed class LyricText : FrameworkElement
         if (!apart) dc.DrawGeometry(brush, null, _geometry);
         if (_sung is not { } pos || _line?.Words is not { } words) return;
 
+        // Las palabras quietas y vecinas se dibujan juntas: cada dibujo rasteriza la frase entera.
+        var run = Rect.Empty;
+        bool runSung = false;
         for (int i = 0; i < words.Count && i < _wordRects.Count; i++)
         {
             double p = Part(pos, words[i].Start, words[i].End);
             var rect = _wordRects[i];
-            if (rect.IsEmpty || (p <= 0 && !apart)) continue;
-            bool lifted = false;
-            if (apart)
+            if (rect.IsEmpty) continue;
+            if (p > 0 && p < 1)
             {
-                double hop = p > 0 && p < 1 ? Math.Sin(p * Math.PI) * 2.5 : 0;
-                if (hop > 0)
-                {
-                    var tf = new TranslateTransform(0, -hop);
-                    tf.Freeze();
-                    dc.PushTransform(tf);
-                    lifted = true;
-                }
-                dc.PushClip(_wordLiftClips[i]);
-                dc.DrawGeometry(brush, null, _geometry);
-                dc.Pop();
+                DrawRun(dc, run, runSung, apart, brush);
+                run = Rect.Empty;
+                continue;
             }
-            if (p <= 0) { if (lifted) dc.Pop(); continue; }
-            Brush paint = _highlightBrush;
-            if (p < 1)
-            {
-                double edge = p * 1.3;
-                var g = new LinearGradientBrush
-                {
-                    MappingMode = BrushMappingMode.Absolute,
-                    StartPoint = new Point(rect.Left, 0),
-                    EndPoint = new Point(rect.Right, 0),
-                };
-                g.GradientStops.Add(new GradientStop(_highlight, edge - 0.3));
-                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, _highlight.R, _highlight.G, _highlight.B), edge));
-                g.Freeze();
-                paint = g;
-            }
-            dc.PushClip(_wordClips[i]);
-            dc.DrawGeometry(paint, null, _geometry);
-            dc.Pop();
-            if (lifted) dc.Pop();
+            bool sung = p >= 1;
+            if (!run.IsEmpty && sung == runSung && Adjoins(run, rect)) { run.Union(rect); continue; }
+            DrawRun(dc, run, runSung, apart, brush);
+            run = rect;
+            runSung = sung;
         }
+        DrawRun(dc, run, runSung, apart, brush);
+    }
+
+    private bool Adjoins(Rect run, Rect next)
+    {
+        if (Math.Abs(run.Top - next.Top) > 0.5) return false;
+        double gap = next.Left >= run.Left ? next.Left - run.Right : run.Left - next.Right;
+        return gap > -1 && gap < _size * 0.5;
+    }
+
+    private void DrawRun(DrawingContext dc, Rect rect, bool sung, bool apart, Brush dim)
+    {
+        if (rect.IsEmpty) return;
+        if (apart) DrawClipped(dc, _geometry!, dim, new Rect(rect.X, rect.Y - 3, rect.Width, rect.Height + 6));
+        if (sung) DrawClipped(dc, _geometry!, _highlightBrush, rect);
+    }
+
+    private void DrawActiveWord(DrawingContext dc, Geometry shape, Rect rect, double p, bool apart, Brush dim)
+    {
+        if (apart)
+        {
+            var hop = new TranslateTransform(0, -Math.Sin(p * Math.PI) * 2.5);
+            hop.Freeze();
+            dc.PushTransform(hop);
+            DrawClipped(dc, shape, dim, new Rect(rect.X, rect.Y - 3, rect.Width, rect.Height + 6));
+        }
+        double edge = p * 1.3;
+        var paint = new LinearGradientBrush
+        {
+            MappingMode = BrushMappingMode.Absolute,
+            StartPoint = new Point(rect.Left, 0),
+            EndPoint = new Point(rect.Right, 0),
+        };
+        paint.GradientStops.Add(new GradientStop(_highlight, edge - 0.3));
+        paint.GradientStops.Add(new GradientStop(Color.FromArgb(0, _highlight.R, _highlight.G, _highlight.B), edge));
+        paint.Freeze();
+        DrawClipped(dc, shape, paint, rect);
+        if (apart) dc.Pop();
+    }
+
+    // Solo las letras que tocan la palabra, con su trazo original.
+    private Geometry WordShape(int index)
+    {
+        if (_wordShapes.TryGetValue(index, out var known)) return known;
+        var area = _wordRects[index];
+        area.Inflate(1, 4);
+        var shape = Only(_geometry!, area, Matrix.Identity) ?? Geometry.Empty;
+        if (shape.CanFreeze) shape.Freeze();
+        return _wordShapes[index] = shape;
+    }
+
+    private static Geometry? Only(Geometry source, Rect area, Matrix outer)
+    {
+        var bounds = source.Bounds;
+        if (bounds.IsEmpty) return null;
+        bounds.Transform(outer);
+        if (!bounds.IntersectsWith(area)) return null;
+        if (source is not GeometryGroup group) return source;
+
+        var inner = (group.Transform?.Value ?? Matrix.Identity) * outer;
+        var kept = new GeometryGroup { FillRule = group.FillRule, Transform = group.Transform };
+        foreach (var child in group.Children)
+            if (Only(child, area, inner) is { } part) kept.Children.Add(part);
+        return kept.Children.Count == 0 ? null : kept;
+    }
+
+    private static void DrawClipped(DrawingContext dc, Geometry shape, Brush paint, Rect area)
+    {
+        var clip = new RectangleGeometry(area);
+        clip.Freeze();
+        dc.PushClip(clip);
+        dc.DrawGeometry(paint, null, shape);
+        dc.Pop();
     }
 
     private void DrawDots(DrawingContext dc, Brush dim)

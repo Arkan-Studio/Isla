@@ -134,7 +134,7 @@ public partial class MainWindow
         double dt = _lastSideTick == 0 ? 1.0 / 60.0 : Math.Clamp((double)(now - _lastSideTick) / Stopwatch.Frequency, 0.001, 0.1);
         _lastSideTick = now;
         double alpha = 1.0 - Math.Exp(-dt * 8.0);
-        _sideX = entering ? target : _sideX + (target - _sideX) * alpha;
+        _sideX = entering || Math.Abs(target - _sideX) < 0.05 ? target : _sideX + (target - _sideX) * alpha;
         ((TranslateTransform)((TransformGroup)text.RenderTransform).Children[0]).X = _sideX;
     }
 

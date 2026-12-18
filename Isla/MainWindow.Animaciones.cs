@@ -176,12 +176,20 @@ public partial class MainWindow
         }
     }
 
+    private TimeSpan _lastLyricFrame;
+
     private void OnRendering(object? sender, EventArgs e)
     {
         if (!_shown) return;
 
-        if (_lyricsOpen) SingActiveLine();
-        if (_lyricSideShown) UpdateLyricSideLine();
+        // En pantallas de 120 Hz o más la letra va a unos 50-60 cuadros: cada uno cuesta CPU. A 60 y 75 Hz no se salta ninguno.
+        var frame = e is RenderingEventArgs r ? r.RenderingTime : TimeSpan.Zero;
+        if (frame < _lastLyricFrame || (frame - _lastLyricFrame).TotalMilliseconds >= 12)
+        {
+            _lastLyricFrame = frame;
+            if (_lyricsOpen) SingActiveLine();
+            if (_lyricSideShown) UpdateLyricSideLine();
+        }
 
         long now = Environment.TickCount64;
         if (now - _lastEqTick < 32) return;
