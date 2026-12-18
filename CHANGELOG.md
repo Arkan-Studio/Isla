@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
-## [Sin publicar]
+## [1.3.0] - 2026-12-18
 
 ### Mejoras
 - **Los ajustes nacen de la píldora:** el panel se despliega desde ella y se recoge en ella al cerrarlo, pulsar Esc o ir a otra ventana. La píldora sigue viva arriba, así que ves al momento los cambios de tamaño, posición y color.
