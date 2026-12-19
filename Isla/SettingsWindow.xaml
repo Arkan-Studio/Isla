@@ -1326,8 +1326,7 @@
                                         </StackPanel>
                                         <CheckBox Grid.Column="1" x:Name="VolumeNotice" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
                                     </Grid>
-                                    <Border x:Name="HideWindowsVolumeSep" Style="{StaticResource Sep}"/>
-                                    <Grid x:Name="HideWindowsVolumeRow" Style="{StaticResource Row}">
+                                    <Grid x:Name="HideWindowsVolumeRow" Style="{StaticResource SubRow}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>

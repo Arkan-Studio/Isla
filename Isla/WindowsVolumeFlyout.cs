@@ -30,11 +30,16 @@ internal static class WindowsVolumeFlyout
         _hidden = window;
     }
 
+    /// <summary>
+    /// Devuelve el panel aunque lo ocultara otro proceso de Isla que ya no existe
+    /// (se cayó, lo cerró el instalador o se terminó desde el Administrador de tareas).
+    /// </summary>
     public static void Restore()
     {
-        if (_hidden == IntPtr.Zero) return;
-        if (IsWindow(_hidden) && Native.IsIconic(_hidden)) Native.ShowWindow(_hidden, SW_SHOWNOACTIVATE);
+        if (!IsSupported) return;
         _hidden = IntPtr.Zero;
+        var window = Find();
+        if (window != IntPtr.Zero && Native.IsIconic(window)) Native.ShowWindow(window, SW_SHOWNOACTIVATE);
     }
 
     private static IntPtr Find()

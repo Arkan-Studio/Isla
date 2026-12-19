@@ -138,8 +138,8 @@
     <sys:String x:Key="S_PeekDuration">Duración del aviso de canción</sys:String>
     <sys:String x:Key="S_VolumeNotice">Barra de volumen en la isla</sys:String>
     <sys:String x:Key="S_VolumeNoticeSub">Muestra la píldora de volumen al cambiar el sonido del sistema</sys:String>
-    <sys:String x:Key="S_HideWinVol">Ocultar el volumen de Windows</sys:String>
-    <sys:String x:Key="S_HideWinVolSub">Oculta el panel nativo de Windows 10 para ver solo el de Isla</sys:String>
+    <sys:String x:Key="S_HideWinVol">Reemplazar el volumen de Windows</sys:String>
+    <sys:String x:Key="S_HideWinVolSub">Muestra solo la barra de Isla. El panel de Windows vuelve al desactivar esta opción o cerrar Isla</sys:String>
     <sys:String x:Key="S_AudioNotices">Avisos de salida de audio</sys:String>
     <sys:String x:Key="S_AudioNoticesSub">Muestra un aviso al conectar auriculares o cambiar de dispositivo</sys:String>
     <sys:String x:Key="S_BatteryNotices">Avisos de batería</sys:String>

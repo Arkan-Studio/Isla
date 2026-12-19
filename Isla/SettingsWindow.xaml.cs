@@ -219,9 +219,6 @@ public partial class SettingsWindow : Window
         bool multiMonitor = WF.Screen.AllScreens.Length > 1;
         MonitorRow.Visibility = MonitorSep.Visibility = multiMonitor ? Visibility.Visible : Visibility.Collapsed;
 
-        bool win10Flyout = WindowsVolumeFlyout.IsSupported;
-        HideWindowsVolumeRow.Visibility = HideWindowsVolumeSep.Visibility = win10Flyout ? Visibility.Visible : Visibility.Collapsed;
-
         bool hasBattery = HasSystemBattery();
         BatteryNoticesRow.Visibility = BatteryNoticesSep.Visibility = hasBattery ? Visibility.Visible : Visibility.Collapsed;
 
@@ -425,6 +422,7 @@ public partial class SettingsWindow : Window
         ShowSubRow(BackdropDimRow, ArtBackground.IsChecked == true);
         ShowSubRow(PeekSecondsRow, PeekOnTrackChange.IsChecked == true);
         ShowSubRow(WheelStepRow, WheelVolume.IsChecked == true);
+        ShowSubRow(HideWindowsVolumeRow, WindowsVolumeFlyout.IsSupported && VolumeNotice.IsChecked == true);
     }
 
     /// <summary>Una opción que depende de otra solo aparece cuando sirve de algo.</summary>

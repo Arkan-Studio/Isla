@@ -197,6 +197,8 @@ internal static class Installer
             if (!killedAny) break;
             System.Threading.Thread.Sleep(150);
         }
+        // Al terminarlas a la fuerza no llegan a devolver el panel de volumen de Windows.
+        WindowsVolumeFlyout.Restore();
     }
 
     internal static void CreateShortcut(string shortcutPath, string targetPath, string description)

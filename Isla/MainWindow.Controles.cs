@@ -481,10 +481,15 @@ public partial class MainWindow
         }
     };
 
+    private bool? _replacesWindowsFlyout;
+
     private void UpdateWindowsFlyout(bool forceScan = false)
     {
-        if (S.HideWindowsVolume && !_fullscreen) WindowsVolumeFlyout.Hide(forceScan);
-        else WindowsVolumeFlyout.Restore();
+        // Sin la barra de Isla, ocultar el panel de Windows dejaría al usuario sin ningún indicador.
+        bool replace = S.HideWindowsVolume && S.VolumeNotice && !_fullscreen;
+        if (replace) WindowsVolumeFlyout.Hide(forceScan);
+        else if (_replacesWindowsFlyout != false) WindowsVolumeFlyout.Restore();
+        _replacesWindowsFlyout = replace;
     }
 
     private static readonly Brush VolumeMuteTextFg = Frozen(new SolidColorBrush(Color.FromArgb(0x99, 255, 255, 255)));

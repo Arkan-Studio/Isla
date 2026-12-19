@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.4.3] - 2026-12-19
+
+### Mejoras
+- **Reemplazar el volumen de Windows** (Ajustes → Avisos) explica mejor qué hace, y solo aparece si la barra de volumen de Isla está activada.
+
+### Correcciones
+- El panel de volumen de Windows 10 vuelve siempre que Isla deja de funcionar, también si se cierra a la fuerza, falla, se actualiza o se desinstala. Antes podía quedar oculto hasta reiniciar.
+- Con la barra de volumen de Isla desactivada, ya no se oculta el panel de Windows.
+
 ## [1.4.2] - 2026-12-18
 
 ### Nuevo

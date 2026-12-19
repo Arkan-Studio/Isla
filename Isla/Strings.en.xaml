@@ -138,8 +138,8 @@
     <sys:String x:Key="S_PeekDuration">Track peek duration</sys:String>
     <sys:String x:Key="S_VolumeNotice">Volume pill on island</sys:String>
     <sys:String x:Key="S_VolumeNoticeSub">Shows Isla's volume bar when system volume changes</sys:String>
-    <sys:String x:Key="S_HideWinVol">Hide Windows volume flyout</sys:String>
-    <sys:String x:Key="S_HideWinVolSub">Hides the native Windows 10 flyout so only Isla's is shown</sys:String>
+    <sys:String x:Key="S_HideWinVol">Replace the Windows volume panel</sys:String>
+    <sys:String x:Key="S_HideWinVolSub">Shows only Isla's bar. The Windows panel returns when you turn this off or close Isla</sys:String>
     <sys:String x:Key="S_AudioNotices">Audio output notices</sys:String>
     <sys:String x:Key="S_AudioNoticesSub">Shows a notice when connecting headphones or switching devices</sys:String>
     <sys:String x:Key="S_BatteryNotices">Battery notices</sys:String>

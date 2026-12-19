@@ -24,6 +24,7 @@ internal static class Watchdog
             _ = isla.SafeHandle;
             DateTime started = isla.StartTime;
             isla.WaitForExit();
+            WindowsVolumeFlyout.Restore();
 
             int code = isla.ExitCode;
             if (code >= -1) return;
