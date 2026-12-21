@@ -340,31 +340,10 @@ public partial class MainWindow
         if (attached) Native.AttachThreadInput(me, fgThread, false);
     }
 
-    private async Task LoadSourceNameAsync(string? aumid)
+    private void ShowSourceName(string? aumid)
     {
-        if (string.IsNullOrEmpty(aumid))
-        {
-            SourceText.Visibility = Visibility.Collapsed;
-            return;
-        }
-        string guess = FriendlyAppName(aumid, null);
-        SetSourceText(guess);
-
-        string? described = await Task.Run(() =>
-        {
-            try
-            {
-                using var p = FindSourceProcess(aumid);
-                string? path = p?.MainModule?.FileName;
-                if (path == null) return null;
-                var info = FileVersionInfo.GetVersionInfo(path);
-                return string.IsNullOrWhiteSpace(info.FileDescription) ? info.ProductName : info.FileDescription;
-            }
-            catch { return null; }
-        });
-
-        if (_session?.SourceAppUserModelId != aumid) return;
-        SetSourceText(_siteName ?? FriendlyAppName(aumid, described));
+        if (string.IsNullOrEmpty(aumid)) SourceText.Visibility = Visibility.Collapsed;
+        else SetSourceText(_siteName ?? FriendlyAppName(aumid));
     }
 
     private string? _siteName;
@@ -385,7 +364,7 @@ public partial class MainWindow
         if (!ReferenceEquals(s, _session) || title != _siteKey) return;
 
         _siteName = site;
-        if (BrowserSite.ShouldIgnoreMedia(aumid, site, title, _artist, _duration.TotalSeconds,
+        if (BrowserSite.ShouldIgnoreMedia(site, title, _artist, _duration.TotalSeconds,
                 S.IgnoreVideoPlatforms, S.YouTubeMode))
         {
             _hasMedia = false;
@@ -393,7 +372,7 @@ public partial class MainWindow
             UpdateVisibility();
             return;
         }
-        SetSourceText(site ?? FriendlyAppName(aumid, null));
+        SetSourceText(site ?? FriendlyAppName(aumid));
         RememberLastPlayer(aumid, site, BrowserSite.UrlForSite(site));
     }
 
@@ -404,33 +383,7 @@ public partial class MainWindow
         SourceText.Visibility = Visibility.Visible;
     }
 
-    private static string FriendlyAppName(string aumid, string? described)
-    {
-        string id = NormalizeAppId(aumid);
-        if (id.Contains("applemusic")) return "Apple Music";
-        if (id.Contains("spotify")) return "Spotify";
-        if (id.Contains("msedge")) return "Microsoft Edge";
-        if (id.Contains("chrome")) return "Google Chrome";
-        if (id.Contains("firefox")) return "Firefox";
-        if (id.Contains("operagx")) return "Opera GX";
-        if (id.Contains("opera")) return "Opera";
-        if (id.Contains("brave")) return "Brave";
-        if (id.Contains("vivaldi")) return "Vivaldi";
-        if (id.Contains("arc")) return "Arc";
-        if (id.Contains("zen")) return "Zen";
-        if (id.Contains("zunemusic") || id.Contains("mediaplayer")) return "Reproductor multimedia";
-        if (id.Contains("vlc")) return "VLC";
-        if (id.Contains("tidal")) return "TIDAL";
-        if (id.Contains("deezer")) return "Deezer";
-        if (!string.IsNullOrWhiteSpace(described)) return described.Trim();
-        string raw = aumid.Split('!')[0];
-        if (raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) raw = raw[..^4];
-        int dot = raw.LastIndexOf('.');
-        if (dot >= 0 && dot < raw.Length - 1) raw = raw[(dot + 1)..];
-        int us = raw.IndexOf('_');
-        if (us > 0) raw = raw[..us];
-        return raw;
-    }
+    private static string FriendlyAppName(string aumid) => AudioSources.Find(aumid)?.Name ?? aumid;
 
     private void SourceText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {

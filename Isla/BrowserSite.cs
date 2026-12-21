@@ -38,20 +38,6 @@ internal static class BrowserSite
 
     private sealed record Tab(string Name, string? Host);
 
-    private static string? BrowserProcess(string aumid)
-    {
-        string id = aumid.ToLowerInvariant();
-        if (id.Contains("msedge")) return "msedge";
-        if (id.Contains("chrome")) return "chrome";
-        if (id.Contains("brave")) return "brave";
-        if (id.Contains("opera")) return "opera";
-        if (id.Contains("vivaldi")) return "vivaldi";
-        if (id.Contains("arc")) return "Arc";
-        if (id.Contains("zen")) return "zen";
-        if (id.Contains("firefox") || id == "308046b0af4a39cb") return "firefox";
-        return null;
-    }
-
     internal enum SiteCategory { Unknown, Music, YouTube, Video }
 
     private static readonly HashSet<string> MusicSites = new(StringComparer.OrdinalIgnoreCase)
@@ -63,11 +49,6 @@ internal static class BrowserSite
     {
         "Prime Video", "Netflix", "Disney+", "Max", "Crunchyroll", "Twitch", "Kick",
         "TikTok", "Instagram", "Facebook", "X", "WhatsApp", "Vimeo", "Dailymotion"
-    };
-
-    private static readonly string[] VideoAppIds =
-    {
-        "netflix", "primevideo", "disney", "hbomax", "crunchyroll", "tiktok", "twitch"
     };
 
     private static readonly Regex MusicKeywordPattern = new(
@@ -85,13 +66,6 @@ internal static class BrowserSite
         if (MusicSites.Contains(siteName)) return SiteCategory.Music;
         if (VideoSites.Contains(siteName)) return SiteCategory.Video;
         return SiteCategory.Unknown;
-    }
-
-    internal static bool IsVideoApp(string aumid)
-    {
-        if (string.IsNullOrWhiteSpace(aumid)) return false;
-        string id = MainWindow.NormalizeAppId(aumid);
-        return VideoAppIds.Any(v => id.Contains(v, StringComparison.Ordinal));
     }
 
     internal static bool LooksLikeYouTubeMusic(string title, string artist, double durationSeconds)
@@ -113,14 +87,10 @@ internal static class BrowserSite
         return hasDash && (durationSeconds <= 0 || durationSeconds <= 8 * 60);
     }
 
-    internal static bool ShouldIgnoreMedia(string aumid, string? siteName, string title, string artist,
+    internal static bool ShouldIgnoreMedia(string? siteName, string title, string artist,
         double durationSeconds, bool ignoreVideoPlatforms, string youtubeMode)
     {
-        if (ignoreVideoPlatforms)
-        {
-            if (IsVideoApp(aumid)) return true;
-            if (CategoryOfSite(siteName) == SiteCategory.Video) return true;
-        }
+        if (ignoreVideoPlatforms && CategoryOfSite(siteName) == SiteCategory.Video) return true;
 
         if (CategoryOfSite(siteName) == SiteCategory.YouTube)
         {
@@ -135,7 +105,7 @@ internal static class BrowserSite
         return false;
     }
 
-    public static bool IsBrowser(string aumid) => BrowserProcess(aumid) != null;
+    public static bool IsBrowser(string aumid) => AudioSources.Find(aumid)?.IsBrowser == true;
 
     internal static string? UrlForSite(string? siteName)
     {
@@ -148,7 +118,7 @@ internal static class BrowserSite
 
     public static string? Detect(string aumid, string title)
     {
-        string? browser = BrowserProcess(aumid);
+        string? browser = AudioSources.Find(aumid)?.Process;
         if (browser == null) return null;
         try
         {

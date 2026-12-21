@@ -230,7 +230,7 @@ public partial class MainWindow : Window
             UpdateModeLooks();
             UpdateVolumeUi();
             RenderGuide();
-            if (_session != null) _ = LoadSourceNameAsync(_session.SourceAppUserModelId);
+            if (_session != null) ShowSourceName(_session.SourceAppUserModelId);
             _ = RefreshMicStatusBackgroundAsync();
         });
     }

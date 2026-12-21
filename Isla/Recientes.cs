@@ -34,7 +34,16 @@ public sealed class Recents
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<Recents>(File.ReadAllText(FilePath)) ?? new Recents();
+            {
+                var recents = JsonSerializer.Deserialize<Recents>(File.ReadAllText(FilePath)) ?? new Recents();
+                // Versiones anteriores a la 1.4.4 podían guardar aquí un juego o un launcher.
+                if (recents.Last != null && !AudioSources.IsSupported(recents.Last.App))
+                {
+                    recents.Last = null;
+                    ClearCachedIcon();
+                }
+                return recents;
+            }
         }
         catch (Exception error) { Log.Error("Recientes: leer", error); }
         return new Recents();

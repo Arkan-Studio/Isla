@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de **Isla by ARKAN** se documentan en este archivo.
 
+## [1.4.4] - 2026-12-21
+
+### Mejoras
+- **Solo música y navegadores:** Isla muestra únicamente apps de streaming (Spotify, Apple Music, iTunes, YouTube Music, Amazon Music, TIDAL, Deezer, SoundCloud, Qobuz y Pandora) y navegadores. Los reproductores de archivos locales, como VLC o el Reproductor multimedia de Windows, ya no aparecen.
+
+### Correcciones
+- Riot Client, los juegos y otras aplicaciones ya no aparecen como si reprodujeran música, ni en la píldora ni como último reproductor.
+
 ## [1.4.3] - 2026-12-19
 
 ### Mejoras

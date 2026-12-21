@@ -88,6 +88,7 @@ public partial class MainWindow
         _watched.Clear();
         foreach (var s in _manager.GetSessions())
         {
+            if (!IsSupported(s)) continue;
             s.PlaybackInfoChanged += OnAnyPlaybackChanged;
             _watched.Add(s);
         }
@@ -95,6 +96,12 @@ public partial class MainWindow
     }
 
     private void OnAnyPlaybackChanged(Session s, PlaybackInfoChangedEventArgs e) => Dispatcher.InvokeAsync(PickSession);
+
+    private static bool IsSupported(Session s)
+    {
+        try { return AudioSources.IsSupported(s.SourceAppUserModelId); }
+        catch { return false; }
+    }
 
     private static bool IsPlaying(Session s)
     {
@@ -105,18 +112,16 @@ public partial class MainWindow
     private void PickSession()
     {
         if (_manager == null) return;
-        var all = _watched.Where(x => !(S.IgnoreVideoPlatforms && BrowserSite.IsVideoApp(x.SourceAppUserModelId))).ToList();
-
-        Session? current = _session == null ? null : all.FirstOrDefault(x => ReferenceEquals(x, _session));
-        Session? preferred = _preferredSession == null ? null : all.FirstOrDefault(x => ReferenceEquals(x, _preferredSession));
+        Session? current = _session == null ? null : _watched.FirstOrDefault(x => ReferenceEquals(x, _session));
+        Session? preferred = _preferredSession == null ? null : _watched.FirstOrDefault(x => ReferenceEquals(x, _preferredSession));
         if (preferred == null) _preferredSession = null;
 
         Session? pick =
             (current != null && IsPlaying(current) ? current : null)
-            ?? all.FirstOrDefault(IsPlaying)
+            ?? _watched.FirstOrDefault(IsPlaying)
             ?? preferred
             ?? current
-            ?? all.FirstOrDefault();
+            ?? _watched.FirstOrDefault();
 
         AttachSession(pick);
         UpdateSessionSwitchUi();
@@ -173,7 +178,7 @@ public partial class MainWindow
         _siteKey = "";
 
         _ = RefreshMediaAsync();
-        _ = LoadSourceNameAsync(_session?.SourceAppUserModelId);
+        ShowSourceName(_session?.SourceAppUserModelId);
         RefreshModes();
         RefreshPlayback();
         RefreshTimeline();
@@ -216,7 +221,7 @@ public partial class MainWindow
                 }
             }
 
-            if (BrowserSite.ShouldIgnoreMedia(aumid, _siteName, rawTitle, rawArtist, _duration.TotalSeconds,
+            if (BrowserSite.ShouldIgnoreMedia(_siteName, rawTitle, rawArtist, _duration.TotalSeconds,
                     S.IgnoreVideoPlatforms, S.YouTubeMode))
             {
                 _mediaGoneTimer.Stop();

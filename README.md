@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.4.3-0A84FF?style=flat-square" alt="Versión 1.4.3" /></a>
+  <a href="https://github.com/Arkan-Studio/Isla/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-1.4.4-0A84FF?style=flat-square" alt="Versión 1.4.4" /></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-1E1E22?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/.NET-10%20WPF-1E1E22?style=flat-square" alt=".NET 10 WPF" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-GPLv3-0A84FF?style=flat-square" alt="Licencia GPLv3" /></a>
@@ -25,7 +25,7 @@
 
 Isla vive discretamente en el borde superior de tu pantalla y se expande solo cuando la necesitas:
 
-- **Música y letras sincronizadas** — Compatible con Spotify, Apple Music, YouTube Music y reproductores de Windows mediante SMTC. Incluye seguimiento de letra en vivo **palabra a palabra**, vista lateral de letras, ajuste fino de sincronización y caché local de letras.
+- **Música y letras sincronizadas** — Compatible con las apps de escritorio de Spotify, Apple Music, iTunes, YouTube Music, Amazon Music, TIDAL, Deezer, SoundCloud, Qobuz y Pandora, y con los principales navegadores. Los juegos y las demás aplicaciones se ignoran. Incluye seguimiento de letra en vivo **palabra a palabra**, vista lateral de letras, ajuste fino de sincronización y caché local de letras.
 - **Estante rápido de archivos** — Arrastra cualquier archivo al borde superior para guardarlo temporalmente y sacarlo después hacia otra ventana o aplicación.
 - **Audio y micrófono al instante** — Cambia de salida de audio, silencia el micrófono y recibe avisos fluidos al conectar auriculares o ajustar el volumen del sistema.
 - **Volumen en la píldora** — En Windows 10, Isla reemplaza el panel de volumen de Windows por su propia barra. Es opcional (Ajustes → Avisos) y el panel original vuelve al cerrar Isla.

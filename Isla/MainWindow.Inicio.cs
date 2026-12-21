@@ -151,7 +151,7 @@ public partial class MainWindow
             return;
         }
         bool hasSite = !string.IsNullOrWhiteSpace(last.Site);
-        string appName = FriendlyAppName(last.App, null);
+        string appName = FriendlyAppName(last.App);
         LastTitle.Text = hasSite ? last.Site : appName;
         LastArtist.Text = hasSite ? Loc.T($"Último en {appName}", $"Last in {appName}") : Loc.T("Última app de música", "Last music app");
         LastOpenBtn.Visibility = Visibility.Visible;
